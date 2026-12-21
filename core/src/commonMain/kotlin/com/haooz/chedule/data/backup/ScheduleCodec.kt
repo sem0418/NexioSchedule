@@ -301,8 +301,17 @@ fun TimeConfig.toJsonMap(): Map<String, Any?> = mapOf(
  * 这里只负责「把 JSON 变成 Gson 会给的那个对象」，不做业务归一。
  */
 fun timeConfigFromJsonMap(map: Map<*, *>): TimeConfig {
-    // 以 TimeConfig() 作底，再只覆盖 JSON 里出现过的字段
-    val base = TimeConfig()
+    // 旧数据缺失的节数与快速设置参数沿用原始默认值。
+    val base = TimeConfig(
+        eveningSections = 4,
+        shortBreak = 10,
+        longBreakEnabled = false,
+        longBreakEvening = 20,
+        morningStartMinute = 0,
+        afternoonStartMinute = 0,
+        eveningStartHour = 18,
+        eveningStartMinute = 30,
+    )
     return base.copy(
         id = map.long("id", base.id),
         // 非空类型 + JSON 里显式 null → Gson 会塞 null；这里直接给底值，sanitize 后结果相同

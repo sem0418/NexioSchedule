@@ -124,18 +124,11 @@ internal class ScheduleCatalog(private val host: Host) {
         return names
     }
 
-    /** 给课表配一套 4/4/4 的专属作息并绑定。已经绑过就什么都不做。 */
+    /** 给尚未绑定的课表创建一套独立的默认作息。 */
     fun createDefaultTimeConfigForSchedule(name: String) {
         // 不能用 getScheduleTimeConfigId 判断：它对未绑定会回退到第一个配置，永远非空
         if (host.boundTimeConfigIdOrNull(name) != null) return
-        val newId = host.addTimeConfig(
-            TimeConfig(
-                name = name,
-                morningSections = 4,
-                afternoonSections = 4,
-                eveningSections = 4,
-            ),
-        )
+        val newId = host.addTimeConfig(TimeConfig(name = name))
         host.setScheduleTimeConfigId(name, newId)
     }
 

@@ -63,28 +63,21 @@ data class Course(
         )
 
         val defaultMorningTimes = mapOf(
-            1 to "08:00-08:45",
-            2 to "08:55-09:40",
-            3 to "10:00-10:45",
-            4 to "10:55-11:40",
-            5 to "",
-            6 to ""
+            1 to "08:30-09:15",
+            2 to "09:20-10:05",
+            3 to "10:25-11:10",
+            4 to "11:15-12:00"
         )
         val defaultAfternoonTimes = mapOf(
-            1 to "14:00-14:45",
-            2 to "14:55-15:40",
-            3 to "16:00-16:45",
-            4 to "16:55-17:40",
-            5 to "",
-            6 to ""
+            1 to "14:30-15:15",
+            2 to "15:20-16:05",
+            3 to "16:25-17:10",
+            4 to "17:15-18:00"
         )
         val defaultEveningTimes = mapOf(
-            1 to "18:30-19:15",
-            2 to "19:25-20:10",
-            3 to "20:30-21:15",
-            4 to "21:25-22:10",
-            5 to "",
-            6 to ""
+            1 to "19:00-19:45",
+            2 to "19:50-20:35",
+            3 to "20:40-21:25"
         )
 
         val defaultSectionTimes: Map<Int, String>

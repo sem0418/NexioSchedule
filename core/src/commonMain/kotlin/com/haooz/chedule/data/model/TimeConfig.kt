@@ -233,28 +233,28 @@ data class TimeConfig(
     val id: Long = 0L,
     val name: String = "默认配置",
 
-    val morningSections: Int = 4,
-    val afternoonSections: Int = 4,
-    val eveningSections: Int = 4,
+    val morningSections: Int = DEFAULT_MORNING_SECTIONS,
+    val afternoonSections: Int = DEFAULT_AFTERNOON_SECTIONS,
+    val eveningSections: Int = DEFAULT_EVENING_SECTIONS,
 
     val quickTimeEnabled: Boolean = false,
     val classDuration: Int = 45,
-    val shortBreak: Int = 10,
+    val shortBreak: Int = 5,
 
-    val longBreakEnabled: Boolean = false,
+    val longBreakEnabled: Boolean = true,
     val longBreakMorning: Int = 20,
     val longBreakAfternoon: Int = 20,
-    val longBreakEvening: Int = 20,
+    val longBreakEvening: Int = 5,
     val longBreakMorningSection: Int = 2,
     val longBreakAfternoonSection: Int = 2,
     val longBreakEveningSection: Int = 2,
 
     val morningStartHour: Int = 8,
-    val morningStartMinute: Int = 0,
+    val morningStartMinute: Int = 30,
     val afternoonStartHour: Int = 14,
-    val afternoonStartMinute: Int = 0,
-    val eveningStartHour: Int = 18,
-    val eveningStartMinute: Int = 30,
+    val afternoonStartMinute: Int = 30,
+    val eveningStartHour: Int = 19,
+    val eveningStartMinute: Int = 0,
 
     // key 必须是 String：Gson 会把 Int key 序列化成 String，Map<Int,_> 反序列化会丢
     val sectionTimes: Map<String, String> = emptyMap(), // "morning_1" -> "HH:mm-HH:mm"
@@ -662,7 +662,7 @@ data class TimeConfig(
 
     companion object {
         /**
-         * 长期数据兜底：UnsafeAllocator 使非空字段可能为 null；三段节数全 0 视为损坏恢复 4/4/4；
+         * 长期数据兜底：UnsafeAllocator 使非空字段可能为 null；三段节数全 0 时恢复默认节数；
          * 单段节数夹到 0..6（0 表示该时段无课）。
          */
         // USELESS_ELVIS：Gson 反序列化后非空字段仍可能是 null
@@ -701,7 +701,7 @@ data class TimeConfig(
 
         const val DEFAULT_MORNING_SECTIONS = 4
         const val DEFAULT_AFTERNOON_SECTIONS = 4
-        const val DEFAULT_EVENING_SECTIONS = 4
+        const val DEFAULT_EVENING_SECTIONS = 3
         const val DEFAULT_ROUTINE_NAME = "默认作息"
 
         private fun getDefaultTimesForPeriod(period: String): Map<Int, String> = when (period) {
