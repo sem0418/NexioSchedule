@@ -6,7 +6,6 @@ package com.haooz.chedule.ui.activities.setting
 
 import com.haooz.chedule.data.platform.NoopReminderController
 import com.haooz.chedule.i18n.AboutStr
-import com.haooz.chedule.i18n.AiStr
 import com.haooz.chedule.i18n.BackupStr
 import com.haooz.chedule.i18n.PreferenceStr
 import com.haooz.chedule.i18n.ReminderStr
@@ -62,25 +61,6 @@ class SettingsSearchIndexTest {
             .first { it.title == ReminderStr.preClassReminder() }
             .summary
         assertTrue(alias?.contains(ReminderStr.preClassSettings()) == true)
-    }
-
-    @Test
-    fun byokFieldsFollowProviderMode() {
-        val free = titles(SettingsSearchScope(byokEnabled = false, byokCustom = false))
-        assertFalse(AiStr.byokBaseUrl() in free)
-        assertFalse(AiStr.byokApiKey() in free)
-        assertFalse(AiStr.testConnection() in free)
-        // 服务商选择行在免费额度下也一直在
-        assertTrue(AiStr.providerLabel() in free)
-
-        val custom = titles(SettingsSearchScope(byokEnabled = true, byokCustom = true))
-        assertTrue(AiStr.byokBaseUrl() in custom)
-        assertTrue(AiStr.byokApiKey() in custom)
-
-        // 预设服务商自带 Base URL，只隐藏那一行
-        val preset = titles(SettingsSearchScope(byokEnabled = true, byokCustom = false))
-        assertFalse(AiStr.byokBaseUrl() in preset)
-        assertTrue(AiStr.byokApiKey() in preset)
     }
 
     @Test

@@ -34,7 +34,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -56,18 +55,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.haooz.chedule.data.ai.AiClient
-import com.haooz.chedule.data.ai.AiResult
 import com.haooz.chedule.data.model.ClassroomLabel
 import com.haooz.chedule.data.model.ClassroomLabelRule
-import com.haooz.chedule.data.platform.HttpTimeouts
-import com.haooz.chedule.data.platform.createHttpService
 import com.haooz.chedule.data.platform.showToast
 import com.haooz.chedule.data.repo.CourseRepository
 import com.haooz.chedule.data.storage.AppStorage
 import com.haooz.chedule.i18n.CommonStr
 import com.haooz.chedule.i18n.ReminderStr
-import com.haooz.chedule.ui.basic.AiSparkleIcon
 import com.haooz.nexioui.dropdown.OptionDropdownMenu
 import com.haooz.chedule.ui.components.text.material.Text as Text
 import com.haooz.chedule.ui.components.overlayCardColor
@@ -82,7 +76,6 @@ import com.haooz.nexioui.motion.morphReopenOnCardTap
 import com.haooz.nexioui.motion.morphSnapshotBackground
 import com.haooz.nexioui.arrowpreference.ArrowPreference
 import com.haooz.nexioui.button.ButtonDefaults
-import com.haooz.nexioui.button.FlatIconButton
 import com.haooz.nexioui.blurbottomsheet.sheetRimHighlight
 import com.haooz.nexioui.card.Card
 import com.haooz.nexioui.card.CardDefaults
@@ -96,8 +89,6 @@ import com.haooz.nexioui.icon.extended.Close
 import com.haooz.nexioui.motion.morphClip
 import com.haooz.nexioui.motion.rememberMorphTransition
 import com.haooz.nexioui.overlaydialog.OverlayDialog
-import com.haooz.nexioui.progressindicator.CircularProgressIndicator
-import com.haooz.nexioui.progressindicator.ProgressIndicatorDefaults
 import com.haooz.nexioui.smalltitle.SmallTitle
 import com.haooz.nexioui.surface.Surface
 import com.haooz.nexioui.nativetextfield.NativeTextField
@@ -107,7 +98,6 @@ import com.haooz.nexioui.window.isTabletWidth
 import com.haooz.softglass.backdrop.GlassBackdrop
 import com.haooz.softglass.backdrop.backdrops.LayerBackdrop
 import com.haooz.softglass.shape.ContinuousRoundedRectangle
-import kotlinx.coroutines.launch
 
 const val REMINDER_STYLE_PLAIN = CourseRepository.STYLE_PLAIN
 const val REMINDER_STYLE_LIVE = CourseRepository.STYLE_LIVE
@@ -118,9 +108,6 @@ private const val KEY_ISLAND_LEFT = "island_left_mode"
 private const val KEY_ISLAND_RIGHT = "island_right_mode"
 private const val KEY_ISLAND_AOD = "island_aod_mode"
 private const val KEY_ISLAND_IN_CLASS_RIGHT = "island_in_class_right_mode"
-
-/** AI 精简请求超时，比服务端上限略宽。 */
-private val AI_TIMEOUTS = HttpTimeouts(connectSeconds = 10, readSeconds = 40, callSeconds = 40)
 
 private val PreviewShape = ContinuousRoundedRectangle(16.dp)
 
@@ -487,16 +474,6 @@ private fun ReminderAppearancePanel(
                 ?: ClassroomLabel.SCOPE_OFF
         )
     }
-    var labelMethod by remember {
-        mutableIntStateOf(
-            prefs.getInt(ClassroomLabel.KEY_METHOD, ClassroomLabel.METHOD_REGEX)
-                .takeIf { it == ClassroomLabel.METHOD_REGEX || it == ClassroomLabel.METHOD_AI }
-                ?: ClassroomLabel.METHOD_REGEX
-        )
-    }
-    var labelAbbreviations by remember {
-        mutableStateOf(prefs.getString(ClassroomLabel.KEY_ABBREVIATIONS, ""))
-    }
     var labelOverrides by remember {
         mutableStateOf(prefs.getString(ClassroomLabel.KEY_OVERRIDES, ""))
     }
@@ -504,8 +481,6 @@ private fun ReminderAppearancePanel(
     var previewEditRaw by remember { mutableStateOf<String?>(null) }
     var previewEditAuto by remember { mutableStateOf("") }
     var previewEditText by remember { mutableStateOf("") }
-    var aiShrinking by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
 
     val previewClassrooms = remember {
         val repository = CourseRepository()
@@ -537,40 +512,6 @@ private fun ReminderAppearancePanel(
         if (text == labelOverrides) return
         labelOverrides = text
         writeStringPref(ClassroomLabel.KEY_OVERRIDES, text)
-    }
-
-    fun shrinkWithAi() {
-        if (aiShrinking) return
-        aiShrinking = true
-        scope.launch {
-            val outcome = runCatching {
-                AiClient(createHttpService(AI_TIMEOUTS)).shrinkLabels(
-                    classrooms = previewClassrooms.take(60),
-                    courses = previewCourses.take(60),
-                )
-            }.getOrElse { AiResult.Error(it.message ?: ReminderStr.unknownError()) }
-            aiShrinking = false
-            if (outcome is AiResult.Error) {
-                showToast(ReminderStr.aiShrinkFailedS(outcome.message))
-                return@launch
-            }
-            val ok = outcome as AiResult.Ok
-            val lines = ok.value
-            if (lines.isEmpty()) {
-                showToast(ReminderStr.alreadyShort())
-                return@launch
-            }
-            val text = lines.joinToString("\n") { (from, to) -> "$from=$to" }
-            labelAbbreviations = text
-            writeStringPref(ClassroomLabel.KEY_ABBREVIATIONS, text)
-            showToast(
-                if (ok.remaining != null) {
-                    ReminderStr.aiShrinkDoneRemaining(lines.size, ok.remaining)
-                } else {
-                    ReminderStr.aiShrinkDone(lines.size)
-                }
-            )
-        }
     }
 
     // 不能命名为 putInt，否则本地函数会遮蔽 Editor.putInt。
@@ -793,70 +734,9 @@ private fun ReminderAppearancePanel(
                         onExpandedChange = onMenuExpanded,
                     )
                     CardExpand(visible = labelScope != ClassroomLabel.SCOPE_OFF) {
-                        OptionDropdownMenu(
-                            title = ReminderStr.abbreviationMethod(),
-                            entry = DropdownEntry(
-                                items = listOf(
-                                    DropdownItem(
-                                        text = ReminderStr.methodRegex(),
-                                        summary = ReminderStr.methodRegexSummary(),
-                                        selected = labelMethod == ClassroomLabel.METHOD_REGEX,
-                                        onClick = {
-                                            labelMethod = ClassroomLabel.METHOD_REGEX
-                                            writePref(ClassroomLabel.KEY_METHOD, ClassroomLabel.METHOD_REGEX)
-                                        },
-                                    ),
-                                    DropdownItem(
-                                        text = ReminderStr.methodAi(),
-                                        summary = ReminderStr.methodAiSummary(),
-                                        selected = labelMethod == ClassroomLabel.METHOD_AI,
-                                        onClick = {
-                                            labelMethod = ClassroomLabel.METHOD_AI
-                                            writePref(ClassroomLabel.KEY_METHOD, ClassroomLabel.METHOD_AI)
-                                        },
-                                    ),
-                                )
-                            ),
-                            collapseOnSelection = true,
-                            renderInRootScaffold = false,
-                            liquidGlassBackdrop = glass,
-                            onExpandedChange = onMenuExpanded,
-                        )
                         ArrowPreference(
                             title = ReminderStr.viewAbbreviationPreview(),
                             summary = ReminderStr.viewAbbreviationPreviewSummary(),
-                            endActions = {
-                                if (labelMethod == ClassroomLabel.METHOD_AI) {
-                                    FlatIconButton(
-                                        onClick = ::shrinkWithAi,
-                                        enabled = !aiShrinking,
-                                        backgroundColor = if (isAppDarkTheme()) {
-                                            Color.White.copy(0.1f)
-                                        } else {
-                                            Color.Black.copy(0.06f)
-                                        },
-                                        modifier = Modifier.size(36.dp),
-                                    ) {
-                                        if (aiShrinking) {
-                                            CircularProgressIndicator(
-                                                size = 20.dp,
-                                                strokeWidth = 2.dp,
-                                                colors = ProgressIndicatorDefaults.progressIndicatorColors(
-                                                    foregroundColor = NexioTheme.colorScheme.primary,
-                                                    backgroundColor = Color.Transparent,
-                                                ),
-                                            )
-                                        } else {
-                                            Icon(
-                                                imageVector = AiSparkleIcon,
-                                                contentDescription = ReminderStr.oneTapAbbreviate(),
-                                                modifier = Modifier.size(24.dp).offset(x = 1.dp),
-                                                tint = NexioTheme.colorScheme.primary,
-                                            )
-                                        }
-                                    }
-                                }
-                            },
                             onClick = { showPreviewDialog = true },
                         )
                     }
@@ -868,8 +748,6 @@ private fun ReminderAppearancePanel(
     AbbreviationPreviewDialog(
         show = showPreviewDialog,
         enabled = labelScope != ClassroomLabel.SCOPE_OFF,
-        method = labelMethod,
-        abbreviations = labelAbbreviations,
         scope = labelScope,
         overrides = labelOverrides,
         previewCourses = previewCourses,
@@ -958,8 +836,6 @@ private fun HintRow(text: String, action: String? = null, onAction: () -> Unit =
 private fun AbbreviationPreviewDialog(
     show: Boolean,
     enabled: Boolean,
-    method: Int,
-    abbreviations: String,
     scope: Int,
     overrides: String,
     previewCourses: List<String>,
@@ -986,8 +862,6 @@ private fun AbbreviationPreviewDialog(
     ) {
         val rule = ClassroomLabelRule(
             enabled = enabled,
-            method = method,
-            abbreviations = abbreviations,
             scope = scope,
             overrides = overrides,
         )
@@ -1008,11 +882,7 @@ private fun AbbreviationPreviewDialog(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (method == ClassroomLabel.METHOD_AI) {
-                            ReminderStr.methodAi()
-                        } else {
-                            ReminderStr.methodRegex()
-                        },
+                        text = ReminderStr.methodRegex(),
                         style = NexioTheme.textStyles.body1,
                         fontWeight = FontWeight.Medium,
                         color = NexioTheme.colorScheme.onSurface,

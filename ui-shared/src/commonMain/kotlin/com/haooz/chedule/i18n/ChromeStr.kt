@@ -92,14 +92,12 @@ object ChromeStr {
 
     /** 更新设置页（更新通道 / 下载源）。 */
     val updatePreferencesTitle = L("更新设置", "Update Settings", "更新設定", "更新設定", "更新設定")
-    val aiImport = L("AI 文本导入", "AI Text Import", "AI 文本匯入", "AI 文本導入", "AI テキストインポート")
 
     /** 教务导入第一步（学校 / 适配器选择）与第二步（网页导入）的原生文档页标题。 */
     val educationalImport = L("教务系统导入", "Academic System Import", "教務系統匯入", "教務系統導入", "学務システムからインポート")
     val webImport = L("网页导入", "Web Import", "網頁匯入", "網頁導入", "ウェブからインポート")
 
     /** AI 教务导入（模型现场读页面、写适配脚本）的原生文档页标题。 */
-    val aiEduImport = L("AI 教务导入", "AI Academic Import", "AI 教務匯入", "AI 教務導入", "AI 学務インポート")
 
     val updating = L("更新中", "Updating", "更新中", "更新中", "更新中")
     val holidaysTitle = L("节假日与调休", "Holidays & Adjusted Workdays", "節假日與調休", "節假日與調休", "休日と振替出勤日")

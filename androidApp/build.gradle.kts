@@ -1,5 +1,3 @@
-import java.net.HttpURLConnection
-import java.net.URI
 import java.util.Properties
 
 plugins {
@@ -143,59 +141,6 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
 
-// ── 教务索引：仅在 release 资产合并前拉取 ────────────────────────────────────
-
-tasks.register<DefaultTask>("downloadEduIndex") {
-    group = "eduimport"
-    description = "拉取最新 school_index.pb 与 school_index_ai.json 到 assets/eduloader"
-    val assetsDir = layout.projectDirectory.dir("src/main/assets/eduloader").asFile
-    // 在配置阶段取值：任务动作里引用 libs/script receiver 会把 Project 捕获进配置缓存。
-    val okhttpUserAgent = "okhttp/${libs.versions.okhttp.get()}"
-    outputs.upToDateWhen { false }
-    doLast {
-        assetsDir.mkdirs()
-
-        fun fetch(fileName: String, urls: List<String>) {
-            val target = assetsDir.resolve(fileName)
-            for (url in urls) {
-                try {
-                    val connection = (URI(url).toURL().openConnection() as HttpURLConnection).apply {
-                        instanceFollowRedirects = true
-                        setRequestProperty("User-Agent", okhttpUserAgent)
-                        setRequestProperty("Accept", "*/*")
-                        connectTimeout = 15_000
-                        readTimeout = 30_000
-                    }
-                    if (connection.contentType?.lowercase()?.contains("text/html") == true) {
-                        // 反爬时会返回 HTML 挑战页，不能写进 assets。
-                        throw RuntimeException("返回了 HTML 页面（可能被反爬拦截）")
-                    }
-                    connection.inputStream.use { input ->
-                        target.outputStream().use { output -> input.copyTo(output) }
-                    }
-                    println("[EduIndex] 已拉取 $fileName -> ${target.absolutePath}")
-                    return
-                } catch (e: Exception) {
-                    println("[EduIndex] $fileName 拉取失败（$url）: ${e.message}")
-                }
-            }
-            println("[EduIndex] $fileName 全部源失败（保留现有内置索引）")
-        }
-
-        fetch(
-            "school_index.pb",
-            listOf("https://gitee.com/XingHeYuZhuan-gh/shiguang_warehouse/raw/index-pb-release/school_index.pb"),
-        )
-        fetch(
-            "school_index_ai.json",
-            listOf(
-                "https://gitee.com/com_haooz_account/edu-ai-dock/raw/main/index/school_index.json",
-                "https://raw.githubusercontent.com/HaoZai000/edu-ai-dock/main/index/school_index.json",
-            ),
-        )
-    }
-}
-
 // ── Rust JNI 本机库 ──────────────────────────────────────────────────────────
 
 val rustCargoDir = rootProject.layout.projectDirectory.dir("native/nexio-native")
@@ -256,7 +201,6 @@ android {
 
 tasks.configureEach {
     when (name) {
-        "mergeReleaseAssets" -> dependsOn("downloadEduIndex")
         "preBuild" -> dependsOn(buildRustJniLibs)
     }
 }

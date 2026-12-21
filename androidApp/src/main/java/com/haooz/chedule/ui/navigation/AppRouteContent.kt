@@ -1,8 +1,6 @@
 package com.haooz.chedule.ui.navigation
 
 import android.Manifest
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.activity.compose.LocalActivity
@@ -32,7 +30,6 @@ import com.haooz.chedule.i18n.SettingsStr
 import com.haooz.chedule.reminder.CourseReminderHelper
 import com.haooz.chedule.reminder.IslandNotificationHelper
 import com.haooz.chedule.ui.activities.MainActivity
-import com.haooz.chedule.ui.activities.ScheduleDataManageMode
 import com.haooz.chedule.ui.activities.decodeWallpaperSampled
 import com.haooz.chedule.ui.screens.AndroidSettingsPane
 import com.haooz.chedule.ui.screens.invalidateWeatherCache
@@ -42,9 +39,6 @@ import com.haooz.chedule.ui.utils.AndroidReminderController
 import com.haooz.chedule.ui.utils.AndroidScheduleFileController
 import com.haooz.chedule.ui.utils.AndroidUpdateController
 import com.haooz.chedule.ui.utils.FeatureLog
-import com.haooz.chedule.ui.utils.ShareCodeApi
-import com.haooz.chedule.ui.utils.ShareCodeFetchResult
-import com.haooz.chedule.ui.utils.ThirdPartyShareImporter
 import com.haooz.chedule.ui.utils.applyThemeAwareSystemBars
 import com.haooz.chedule.ui.utils.performScheduleShare
 import com.haooz.chedule.ui.web.rememberAndroidWebHost
@@ -86,21 +80,7 @@ fun AppRouteContent(
         AppRoute.Feedback -> FeedbackRoute(router)
         AppRoute.FeedbackHistory -> FeedbackHistoryRoute(router)
         AppRoute.FeedbackRoadmap -> FeedbackRoadmapRoute(router)
-        AppRoute.AiFeatures -> AiFeaturesRoute(router)
 
-        AppRoute.McpService -> {
-            val context = LocalContext.current
-            McpServiceRoute(
-                router = router,
-                onCopyToClipboard = { text ->
-                    val clipboard =
-                        context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(
-                        ClipData.newPlainText(context.getString(R.string.mcp_notification_channel), text)
-                    )
-                },
-            )
-        }
         AppRoute.AppreciateAuthor -> AppreciateAuthorRoute(router)
 
         // 文档壳路由，Android 注入平台能力。
@@ -146,26 +126,7 @@ fun AppRouteContent(
             )
         }
 
-        AppRoute.AiImport -> {
-            val context = LocalContext.current
-            AiImportRoute(
-                router = router,
-                onCopyToClipboard = { text ->
-                    val clipboard =
-                        context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    val clip = ClipData.newPlainText(AndroidMiscStr.aiImportClipLabel(), text)
-                    clipboard.setPrimaryClip(clip)
-                },
-            )
-        }
-
-        // ── 导入导出 / 备份与同步 ──
-        // 导入 / 导出同页，顶部胶囊切换
-        AppRoute.ImportExport -> AndroidBackupAndMigrationRoute(
-            router,
-            ScheduleDataManageMode.Import,
-            switchable = true,
-        )
+        AppRoute.ImportExport -> AndroidScheduleExportRoute(router)
 
         // ── 带额外元素的页面（顶栏按钮 / 底部悬浮按钮 / 弹窗）──
         // Android 只注入平台能力。
@@ -277,15 +238,10 @@ fun AppRouteContent(
             router = router,
             isInFreeformWindow = isInFreeformWindow(),
         )
-        AppRoute.EducationalImport -> AndroidEducationalImportRoute(router)
         AppRoute.WebImport -> AndroidWebImportRoute(router)
         AppRoute.CampusCookieCapture -> AndroidCampusCookieCaptureRoute(router)
-        // AI 教务导入：第一步输入网址（内嵌），第二步全屏网页
-        AppRoute.AiEduUrlEntry -> AiEduUrlEntryRoute(router)
+
         // 同一个网页宿主，只是脚本由模型现场写（沙箱接住，课程走本地预览）
-        AppRoute.AiEduImport -> AndroidAiEduImportRoute(router)
-        AppRoute.AiEduImportHistory -> AiEduImportHistoryRoute(router)
-        AppRoute.AiEduPreview -> AiEduPreviewRoute(router)
     }
 }
 
@@ -294,36 +250,12 @@ fun AppRouteContent(
  * 口令分享出图 / 手环推送。
  */
 @Composable
-private fun AndroidBackupAndMigrationRoute(
-    router: AppRouter,
-    mode: ScheduleDataManageMode,
-    switchable: Boolean = false,
-) {
+private fun AndroidScheduleExportRoute(router: AppRouter) {
     val context = LocalContext.current
     val shareScope = rememberCoroutineScope()
-    BackupAndMigrationRoute(
+    ScheduleExportRoute(
         router = router,
-        mode = mode,
-        switchableModes = if (switchable) {
-            listOf(ScheduleDataManageMode.Import, ScheduleDataManageMode.Export)
-        } else emptyList(),
-        // 导入选文件 / 导出另存为（SAF）
         scheduleFileController = remember { AndroidScheduleFileController(context) },
-        // WebDAV 恢复后的提醒重排
-        // 分享口令取回（OkHttp + Gson）
-        onFetchShareCode = { code ->
-            ShareCodeApi.fetchShare(code).map {
-                ShareCodeFetchResult(
-                    code = it.code,
-                    scheduleName = it.scheduleName,
-                    scheduleData = it.scheduleData,
-                )
-            }
-        },
-        // 第三方口令抓取（无头 WebView + OkHttp + Gson）
-        onImportThirdParty = { source, code ->
-            ThirdPartyShareImporter.import(context, source, code)
-        },
         // 口令分享（上传 + 出图 + 系统分享）
         onShareSchedule = { name, onSharingChanged ->
             performScheduleShare(
@@ -419,20 +351,6 @@ private fun AndroidAboutRoute(router: AppRouter) {
     )
 }
 
-/**
- * 教务导入（学校 / 适配器选择，原 `EducationalImportActivity` 并入单 Activity 路由）。
- *
- * 进入路由即 `startUpdateIfNeeded()`（原 `onCreate` 时机）；自由窗口判定经
- * [isInFreeformWindow] 读宿主 MainActivity；系统栏 / configChanges 由 Manifest 覆盖。
- */
-@Composable
-private fun AndroidEducationalImportRoute(router: AppRouter) {
-    EducationalImportRoute(
-        router = router,
-        isInFreeformWindow = isInFreeformWindow(),
-    )
-}
-
 /** 校园功能包获取 Cookie：独立一层（右侧推入），复用 WebViewScreen。 */
 @Composable
 private fun AndroidCampusCookieCaptureRoute(router: AppRouter) {
@@ -442,19 +360,10 @@ private fun AndroidCampusCookieCaptureRoute(router: AppRouter) {
     )
 }
 
-/** 网页导入：教务导入的第二步，独立一层（返回先回学校选择页）。 */
+/** 教务系统导入。 */
 @Composable
 private fun AndroidWebImportRoute(router: AppRouter) {
     WebImportRoute(
-        router = router,
-        webHostFactory = { config, events -> rememberAndroidWebHost(config, events) },
-    )
-}
-
-/** AI 教务导入：与网页导入同一个宿主实现，区别只在脚本来源。 */
-@Composable
-private fun AndroidAiEduImportRoute(router: AppRouter) {
-    AiEduImportRoute(
         router = router,
         webHostFactory = { config, events -> rememberAndroidWebHost(config, events) },
     )

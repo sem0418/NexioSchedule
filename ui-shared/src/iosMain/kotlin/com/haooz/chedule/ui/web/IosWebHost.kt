@@ -73,7 +73,7 @@ private const val POLL_INTERVAL_SECONDS = 0.25
 /**
  * 伪造 `window.AndroidBridge`：WKWebView 没有 `addJavascriptInterface`，只有
  * `messageHandlers.X.postMessage` 单向通道；造签名逐字相同的桥把 `(方法名, 参数)` 转出来，
- * 云端脚本与共享 [JS_PROMISE_BRIDGE] 零改动（同 `IosWakeUpImport`）。
+ * 内置教务脚本与共享 [JS_PROMISE_BRIDGE] 使用相同的接口。
  */
 private val IOS_BRIDGE_JS = """
     (function() {
@@ -139,11 +139,6 @@ fun rememberIosWebHost(config: WebHostConfig, events: WebHostEvents): WebHost {
 
     LaunchedEffect(currentConfig.isDesktopMode) {
         controller.setDesktopMode(currentConfig.isDesktopMode)
-    }
-
-    // 需早于首轮 load：document-start 脚本只对之后的文档生效
-    LaunchedEffect(currentConfig.netRecorderEnabled) {
-        controller.setNetRecorderEnabled(currentConfig.netRecorderEnabled)
     }
 
     LaunchedEffect(currentConfig.importUrl) {
@@ -226,7 +221,6 @@ private class IosWebHostController {
 
     private var timer: NSTimer? = null
     private var desktopMode = false
-    private var netRecorderEnabled = false
 
     /** 首次需应用一次 UA（手机版也如此），否则是 WKWebView「版本过低」的默认 UA。 */
     private var userAgentApplied = false
@@ -307,22 +301,13 @@ private class IosWebHostController {
         if (webView.URL != null) webView.reload()
     }
 
-    /** AI 教务导入网络记录器开关，只影响之后的文档：调用方需在首轮 `load` 前打开。 */
-    fun setNetRecorderEnabled(enabled: Boolean) {
-        if (netRecorderEnabled == enabled) return
-        netRecorderEnabled = enabled
-        installScripts(desktopMode)
-    }
-
-    /** 全量重装 document-start 脚本；顺序固定：桥 → Promise → 视口 → 网络记录器。 */
+    /** 全量重装 document-start 脚本；顺序固定：桥 → Promise → 视口。 */
     private fun installScripts(desktop: Boolean) {
         webView.configuration.userContentController.removeAllUserScripts()
         webView.configuration.userContentController.apply {
             addUserScript(userScript(IOS_BRIDGE_JS))
             addUserScript(userScript(JS_PROMISE_BRIDGE))
             if (desktop) addUserScript(userScript(DESKTOP_VIEWPORT_JS))
-            // 记录器要盖住子 frame：不少教务系统把课表塞在 iframe 里
-            if (netRecorderEnabled) addUserScript(userScript(EDU_NET_RECORDER_JS, allFrames = true))
         }
     }
 
@@ -399,7 +384,6 @@ private class IosWebHostController {
     private fun handle(name: String, args: List<Any?>) {
         NexioLog.d(TAG, "bridge: $name")
         when (name) {
-            "netLog" -> ignoreFailure { recordEduNetLog(args.getOrNull(0)?.toString().orEmpty()) }
             "showToast" -> showToast(args.getOrNull(0)?.toString().orEmpty())
             "showAlert" -> {
                 val promiseId = args.getOrNull(3)?.toString()
@@ -438,7 +422,7 @@ private class IosWebHostController {
                     parseJsonArray(args.getOrNull(1)?.toString().orEmpty())
                         .map { it.toString().trim('"') }
                 }.getOrDefault(emptyList())
-                // JS number 过桥为 NSNumber，不能直接 as? Number（见 IosWakeUpImport）
+                // JS number 过桥为 NSNumber，不能直接 as? Number
                 val defaultIndex = args.getOrNull(2)?.toString()?.toIntOrNull() ?: -1
                 val callback = onSingleSelection
                 if (callback == null) {
@@ -513,10 +497,10 @@ private class IosWebHostController {
         )
     }
 
-    private fun userScript(source: String, allFrames: Boolean = false): WKUserScript = WKUserScript(
+    private fun userScript(source: String): WKUserScript = WKUserScript(
         source = source,
         injectionTime = WKUserScriptInjectionTime.WKUserScriptInjectionTimeAtDocumentStart,
-        forMainFrameOnly = !allFrames,
+        forMainFrameOnly = true,
     )
 }
 
@@ -574,7 +558,7 @@ private class NavDelegate(
         onFinish(webView.title)
     }
 
-    // 只留 provisional 失败回调：它与 didFailNavigation 签名相同，同时定义报 Conflicting overloads（同 IosWakeUpImport）。
+    // 只留 provisional 失败回调：它与 didFailNavigation 签名相同，同时定义报 Conflicting overloads。
     override fun webView(
         webView: WKWebView,
         didFailProvisionalNavigation: WKNavigation?,

@@ -25,15 +25,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
 import com.haooz.chedule.data.platform.NexioLog
 import com.haooz.chedule.i18n.AboutStr
+import com.haooz.chedule.i18n.BackupStr
 import com.haooz.chedule.i18n.ChromeStr
 import com.haooz.chedule.i18n.CommonStr
 import com.haooz.chedule.i18n.FeedbackStr
 import com.haooz.chedule.i18n.ImportStr
-import com.haooz.chedule.i18n.McpStr
 import com.haooz.chedule.i18n.SettingsStr
 import com.haooz.chedule.i18n.SwitchStr
 import com.haooz.chedule.i18n.WeatherStr
-import com.haooz.chedule.ui.activities.eduimport.EduImportUpdater
 import com.haooz.chedule.ui.navigation.AppRoute
 import com.haooz.chedule.ui.navigation.AppRouter
 import com.haooz.chedule.ui.navigation.LocalAppRouter
@@ -123,10 +122,6 @@ class IosAppHost {
         var stateKey = route.id
         var occurrence = 2
         while (stateKey in usedKeys) stateKey = "${route.id}#${occurrence++}"
-        if (route == AppRoute.EducationalImport) {
-            // Resolve the initial busy state before UIKit starts the push transition.
-            EduImportUpdater.startUpdateIfNeeded()
-        }
         nativePages.add(NativeDocumentPage(
             id = "native-document-${++nextNativePageId}",
             route = route,
@@ -639,18 +634,7 @@ internal class NativeDocumentPage(
     val stateKey: String,
 ) {
     val chrome = NativeDocumentChrome().apply {
-        if (route == AppRoute.EducationalImport) {
-            // Install the trailing item before push; Compose keeps it up to date afterward.
-            title = ImportStr.selectSchool()
-            val updating = EduImportUpdater.isUpdating.value
-            action = NativeDocumentAction(
-                symbol = "arrow.clockwise",
-                label = CommonStr.update(),
-                enabled = !updating,
-                busy = updating,
-                onClick = { EduImportUpdater.forceUpdate() },
-            )
-        } else if (route == AppRoute.HolidaySettings) {
+        if (route == AppRoute.HolidaySettings) {
             // Include the item in UIKit's push transition before Compose publishes its handler.
             title = ChromeStr.holidaysTitle()
             action = NativeDocumentAction(
@@ -683,28 +667,19 @@ internal fun AppRoute.nativeDocumentTitle(): String? = when (this) {
     AppRoute.PreferenceSettings -> ChromeStr.appPreferences()
     AppRoute.UpdateSettings -> ChromeStr.updateSettingsTitle()
     AppRoute.UpdatePreferences -> ChromeStr.updatePreferencesTitle()
-    AppRoute.AiImport -> ChromeStr.aiImport()
     AppRoute.WidgetIntro -> ChromeStr.widgetsTitle()
-    AppRoute.AiFeatures -> SettingsStr.aiFeatures()
-    AppRoute.McpService -> McpStr.title()
     AppRoute.CourseReminder -> ChromeStr.courseReminders()
     AppRoute.HolidaySettings -> ChromeStr.holidaysTitle()
     AppRoute.WebDavSettings -> ChromeStr.webdavBackup()
     AppRoute.ScheduleBackup -> ChromeStr.scheduleBackup()
-    AppRoute.ImportExport -> ChromeStr.importExport()
+    AppRoute.ImportExport -> BackupStr.exportSchedule()
     AppRoute.About -> AboutStr.aboutApp()
     AppRoute.CourseTimeSettings -> ChromeStr.classTimeSettings()
     // 网页导入页与选择页同级：必须是原生文档（走 Compose 栈会被原生文档挡住）
-    AppRoute.WebImport -> ChromeStr.webImport()
+    AppRoute.WebImport -> ChromeStr.educationalImport()
     // 获取 Cookie 页自带顶栏与返回，走 Compose 栈即可
     AppRoute.CampusCookieCapture -> null
-    // AI 教务导入同样是原生文档页（内含 WKWebView）
-    AppRoute.AiEduUrlEntry -> ChromeStr.aiEduImport()
-    AppRoute.AiEduImport -> ChromeStr.aiEduImport()
-    AppRoute.AiEduImportHistory -> ImportStr.aiEduHistoryTitle()
-    AppRoute.AiEduPreview -> ImportStr.aiEduPreviewTitle()
-    // 须为原生文档：从导出/导入/备份等原生文档页跳入，走 Compose 栈会被上层原生文档挡住。
-    AppRoute.EducationalImport -> ChromeStr.educationalImport()
+
     AppRoute.CourseManage -> SwitchStr.courseManage()
     AppRoute.Weather -> WeatherStr.title()
 }

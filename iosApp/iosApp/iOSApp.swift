@@ -24,12 +24,9 @@ struct iOSApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
-                // Files shared in from outside are held in a `mutableStateOf` by `IosSharedFileReceiver`, so the main UI recomposes and raises import confirmation automatically.
                 .onOpenURL { url in
                     if url.scheme == "nexioschedule", url.host == "schedule" {
                         NativeWidgetSnapshot.refresh()
-                    } else {
-                        IosSharedFileReceiver.shared.onOpenURL(url: url.absoluteString)
                     }
                 }
                 .onChange(of: scenePhase) { _, phase in

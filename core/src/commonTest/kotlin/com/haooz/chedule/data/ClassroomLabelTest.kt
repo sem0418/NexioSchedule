@@ -334,9 +334,7 @@ class ClassroomLabelTest {
     }
 
     @Test
-    fun `读出来的规则直接可用`() {
-        // 回归用：设置页开了开关、选了 AI 方式后，通知链路读出来的规则必须真的生效。
-        // 设置页的开关与 AI 方式必须落到通知读取的同一组键，编译期不校验。
+    fun `读取通知偏好时忽略旧版 AI 设置`() {
         val store = InMemoryKeyValueStore(
             mapOf(
                 ClassroomLabel.KEY_SCOPE to ClassroomLabel.SCOPE_BOTH,
@@ -344,7 +342,8 @@ class ClassroomLabelTest {
                 ClassroomLabel.KEY_ABBREVIATIONS to "明德楼=明德",
             ),
         )
-        assertEquals("明德A302", ClassroomLabel.apply("明德楼A302", ClassroomLabel.read(store)))
+        assertEquals(ClassroomLabel.METHOD_REGEX, ClassroomLabel.read(store).method)
+        assertEquals(shorten("明德楼A302"), ClassroomLabel.apply("明德楼A302", ClassroomLabel.read(store)))
     }
 
     // ── 以下用例来自 2026-10 的真实语料复跑（527 条真实课名 + 117 条真实教室名称） ──

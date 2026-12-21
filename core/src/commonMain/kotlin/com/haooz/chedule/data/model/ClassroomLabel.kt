@@ -177,8 +177,6 @@ object ClassroomLabel {
             ?: SCOPE_OFF
         return ClassroomLabelRule(
             enabled = scope != SCOPE_OFF,
-            method = store.getInt(KEY_METHOD, METHOD_REGEX),
-            abbreviations = store.getString(KEY_ABBREVIATIONS, ""),
             scope = scope,
             overrides = store.getString(KEY_OVERRIDES, ""),
         )

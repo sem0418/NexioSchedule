@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.haooz.chedule.data.holiday.HolidayEntry
 import com.haooz.chedule.i18n.CommonStr
-import com.haooz.chedule.ui.activities.ScheduleDataManageMode
 import com.haooz.chedule.ui.components.LocalPageStartPadding
 import com.haooz.chedule.ui.components.TabletNavIconRailWidth
 import com.haooz.chedule.ui.components.TabletNavSideInset
@@ -49,27 +48,20 @@ import com.haooz.chedule.ui.components.tabletNavChromeTitleSlot
 import com.haooz.chedule.ui.components.tabletNavExpandedWidthDp
 import com.haooz.chedule.ui.components.text.material.Text
 import com.haooz.chedule.ui.navigation.AboutRoute
-import com.haooz.chedule.ui.navigation.AiEduImportHistoryRoute
-import com.haooz.chedule.ui.navigation.AiEduUrlEntryRoute
-import com.haooz.chedule.ui.navigation.AiEduPreviewRoute
-import com.haooz.chedule.ui.navigation.AiFeaturesRoute
-import com.haooz.chedule.ui.navigation.AiImportRoute
 import com.haooz.chedule.ui.navigation.AppRoute
 import com.haooz.chedule.ui.navigation.AppRouter
 import com.haooz.chedule.ui.navigation.AppreciateAuthorRoute
-import com.haooz.chedule.ui.navigation.BackupAndMigrationRoute
+import com.haooz.chedule.ui.navigation.ScheduleExportRoute
 import com.haooz.chedule.ui.navigation.BackupCenterRoute
 import com.haooz.chedule.ui.navigation.ChangelogRoute
 import com.haooz.chedule.ui.navigation.CommunicationRoute
 import com.haooz.chedule.ui.navigation.CourseManageRoute
 import com.haooz.chedule.ui.navigation.CourseReminderRoute
 import com.haooz.chedule.ui.navigation.CourseTimeSettingsRoute
-import com.haooz.chedule.ui.navigation.EducationalImportRoute
 import com.haooz.chedule.ui.navigation.FeedbackHistoryRoute
 import com.haooz.chedule.ui.navigation.FeedbackRoadmapRoute
 import com.haooz.chedule.ui.navigation.FeedbackRoute
 import com.haooz.chedule.ui.navigation.HolidaySettingsRoute
-import com.haooz.chedule.ui.navigation.McpServiceRoute
 import com.haooz.chedule.ui.navigation.LicenseRoute
 import com.haooz.chedule.ui.navigation.LocalAppRouter
 import com.haooz.chedule.ui.navigation.NAV_ENTER_DURATION
@@ -143,30 +135,15 @@ private fun DefaultTabletSettingsPaneRouteContent(router: AppRouter, route: AppR
         AppRoute.CourseTimeSettings -> CourseTimeSettingsRoute(router)
         AppRoute.CourseManage -> CourseManageRoute(router)
         AppRoute.WidgetIntro -> WidgetIntroRoute(router)
-        AppRoute.AiFeatures -> AiFeaturesRoute(router)
-        AppRoute.McpService -> McpServiceRoute(router)
         AppRoute.WebDavSettings -> WebDavSettingsRoute(router)
-        AppRoute.AiImport -> AiImportRoute(router)
-        AppRoute.EducationalImport -> EducationalImportRoute(router)
-        AppRoute.ImportExport -> BackupAndMigrationRoute(
-            router = router,
-            mode = ScheduleDataManageMode.Import,
-            switchableModes = listOf(
-                ScheduleDataManageMode.Import,
-                ScheduleDataManageMode.Export,
-            ),
-        )
+        AppRoute.ImportExport -> ScheduleExportRoute(router)
         AppRoute.ScheduleBackup -> BackupCenterRoute(router = router)
-        AppRoute.AiEduImportHistory -> AiEduImportHistoryRoute(router)
-        AppRoute.AiEduPreview -> AiEduPreviewRoute(router)
         // 输入网址这步内嵌右栏；确定后才跳全屏网页
-        AppRoute.AiEduUrlEntry -> AiEduUrlEntryRoute(router)
-        // Settings 会套娃；Weather / WebImport / AiEduImport 走全局全屏路由，右栏无兜底实现
+        // Settings 会套娃；Weather / WebImport 走全局全屏路由，右栏无兜底实现
         AppRoute.Settings,
         AppRoute.Weather,
         AppRoute.WebImport,
         AppRoute.CampusCookieCapture,
-        AppRoute.AiEduImport,
         -> Box(Modifier.fillMaxSize())
     }
 }
@@ -367,10 +344,9 @@ fun TabletSettingsScreen(
     val paneRouter = remember(globalRouter) {
         AppRouter().also {
             it.navigate(AppRoute.ScheduleSettings)
-            // 全屏页：Web 导入、AI 教务导入（网页宿主）、开源协议、隐私政策，不塞进右栏
+
             it.nativeRouteHandler = { route ->
                 if (route == AppRoute.WebImport ||
-                    route == AppRoute.AiEduImport ||
                     route == AppRoute.License ||
                     route == AppRoute.PrivacyPolicy
                 ) {

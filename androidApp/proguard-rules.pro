@@ -44,14 +44,8 @@
 # 教务导入：WebView 反射 + Gson 字段名
 -keep class com.haooz.chedule.ui.web.AndroidBridge { *; }
 -keep class com.haooz.chedule.ui.web.AndroidBridge$* { <fields>; }
--keep class com.haooz.chedule.data.school.SchoolIndexData { <fields>; }
--keep class com.haooz.chedule.data.school.SchoolData { <fields>; }
--keep class com.haooz.chedule.data.school.AdapterData { <fields>; }
 
 # WakeUp / 星链口令导入
--keep class com.haooz.chedule.ui.utils.WakeUpHeadlessBridge { *; }
--keep class com.haooz.chedule.ui.utils.WakeUpHeadlessBridge$* { <fields>; }
--keep class com.haooz.chedule.ui.utils.ThirdPartyShareImporter$* { <fields>; }
 -keep class com.haooz.chedule.ui.utils.ThirdPartyCourse { <fields>; }
 -keep class com.haooz.chedule.ui.utils.ThirdPartySharePayload { <fields>; }
 -keep class com.haooz.chedule.ui.utils.ThirdPartyTimeSlot { <fields>; }

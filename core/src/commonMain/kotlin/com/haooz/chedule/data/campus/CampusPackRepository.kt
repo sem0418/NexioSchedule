@@ -7,7 +7,6 @@ import com.haooz.chedule.data.platform.HttpTimeouts
 import com.haooz.chedule.data.platform.NexioLog
 import com.haooz.chedule.data.platform.createHttpService
 import com.haooz.chedule.data.platform.ioDispatcher
-import com.haooz.chedule.data.school.ScriptRepository
 import com.haooz.chedule.data.storage.AppStorage
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
@@ -19,10 +18,10 @@ import com.haooz.chedule.data.platform.displayText
  *
  * 目录索引 `campus/index.json` 与每个包清单 `campus/packs/<id>.json` 落在应用私有目录，
  * 应用只读取已下载到本地的包；远端只用来「补充下载」，不直接驱动界面。
- * 远端顺序跟随「教务数据仓库源」设置（GitHub / Gitee），另一个平台作兜底。
+ * 远端顺序跟随「校园服务数据源」设置（GitHub / Gitee），另一个平台作兜底。
  */
 class CampusPackRepository(
-    /** null = 跟随教务数据仓库源设置；测试可显式传一组远端 */
+    /** null = 跟随校园服务数据源设置；测试可显式传一组远端 */
     private val remotes: List<String>? = null,
     private val http: HttpService = createHttpService(
         HttpTimeouts(connectSeconds = TIMEOUT_SECONDS, readSeconds = TIMEOUT_SECONDS)
@@ -33,6 +32,22 @@ class CampusPackRepository(
 
         const val GITHUB_BASE = "https://raw.githubusercontent.com/HaoZai000/edu-ai-dock/main/campus-packs"
         const val GITEE_BASE = "https://gitee.com/com_haooz_account/edu-ai-dock/raw/main/campus-packs"
+
+        const val GITEE_SOURCE = "https://gitee.com/XingHeYuZhuan-gh/shiguang_warehouse"
+        const val GITHUB_SOURCE = "https://github.com/XingHeYuZhuan/shiguang_warehouse"
+
+        // Keep the selected mirror saved by versions that shared it with school adapters.
+        private const val SOURCE_PREFS = "edu_import_prefs"
+        private const val SOURCE_KEY = "repo_url"
+
+        fun source(): String =
+            AppStorage.store(SOURCE_PREFS).getString(SOURCE_KEY, GITEE_SOURCE).let { stored ->
+                if (stored.contains("github.com", ignoreCase = true)) GITHUB_SOURCE else GITEE_SOURCE
+            }
+
+        fun setSource(source: String) {
+            AppStorage.store(SOURCE_PREFS).edit { putString(SOURCE_KEY, source) }
+        }
 
         private const val CATALOGUE_NAME = "index.json"
         private const val MAX_DOWNLOAD_BYTES = 1L * 1024 * 1024
@@ -71,7 +86,7 @@ class CampusPackRepository(
     }
 
     private fun orderedRemotes(): List<String> {
-        val preferred = remotes ?: if (ScriptRepository.isGithubSource()) {
+        val preferred = remotes ?: if (source() == GITHUB_SOURCE) {
             listOf(GITHUB_BASE, GITEE_BASE)
         } else {
             listOf(GITEE_BASE, GITHUB_BASE)

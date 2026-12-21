@@ -30,17 +30,13 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.haooz.chedule.data.ai.AiByokStore
-import com.haooz.chedule.data.ai.AiProviders
 import com.haooz.chedule.data.platform.currentSdkLevel
 import com.haooz.chedule.i18n.AboutStr
-import com.haooz.chedule.i18n.AiStr
 import com.haooz.chedule.i18n.BackupStr
 import com.haooz.chedule.i18n.ChromeStr
 import com.haooz.chedule.i18n.CommonStr
 import com.haooz.chedule.i18n.FeedbackStr
 import com.haooz.chedule.i18n.L10n
-import com.haooz.chedule.i18n.McpStr
 import com.haooz.chedule.i18n.PreferenceStr
 import com.haooz.chedule.i18n.ReminderStr
 import com.haooz.chedule.i18n.SchedStr
@@ -156,7 +152,6 @@ internal fun SettingsSearchHeader(
 internal enum class SettingsSearchGroup(val label: L10n) {
     Schedule(SettingsStr.scheduleSettings),
     Reminder(SettingsStr.courseReminder),
-    AiFeatures(SettingsStr.aiFeatures),
     Widget(SettingsStr.homeScreenWidget),
     Personalization(SettingsStr.appPreferences),
     ImportExport(SettingsStr.importExport),
@@ -215,10 +210,6 @@ internal data class SettingsSearchScope(
     val appStoreListed: Boolean = false,
     /** 是否超级岛设备（决定「超级岛光晕」）。 */
     val islandSupported: Boolean = false,
-    /** 当前服务商是否不是免费额度（免费额度下 BYOK 输入框整组隐藏）。 */
-    val byokEnabled: Boolean = false,
-    /** 当前服务商是否自定义（只有自定义服务商才让填 Base URL）。 */
-    val byokCustom: Boolean = false,
 )
 
 /**
@@ -320,44 +311,6 @@ internal fun settingsSearchIndex(
         }
     }
 
-    // ── AI 功能 ──
-    val ai = SettingsSearchGroup.AiFeatures
-    add(entry(ai, SettingsStr.aiFeatures(), AppRoute.AiFeatures))
-    add(entry(ai, AiStr.freeQuota(), AppRoute.AiFeatures))
-    add(entry(ai, AiStr.providerLabel(), AppRoute.AiFeatures, section = AiStr.byokSection()))
-    if (scope.byokCustom) {
-        add(entry(ai, AiStr.byokBaseUrl(), AppRoute.AiFeatures, section = AiStr.byokSection()))
-    }
-    if (scope.byokEnabled) {
-        add(entry(ai, AiStr.byokModel(), AppRoute.AiFeatures, section = AiStr.byokSection()))
-        add(entry(ai, AiStr.byokApiKey(), AppRoute.AiFeatures, section = AiStr.byokSection()))
-        add(entry(ai, AiStr.testConnection(), AppRoute.AiFeatures, section = AiStr.byokSection()))
-    }
-    add(
-        entry(
-            ai, AiStr.entryShrink(), AppRoute.CourseReminder,
-            summary = AiStr.entryShrinkSummary(), section = AiStr.features(),
-        )
-    )
-    add(
-        entry(
-            ai, AiStr.entryEduImport(), AppRoute.AiEduUrlEntry,
-            summary = AiStr.entryEduImportSummary(), section = AiStr.features(),
-        )
-    )
-    add(
-        entry(
-            ai, AiStr.entryTextImport(), AppRoute.AiImport,
-            summary = AiStr.entryTextImportSummary(), section = AiStr.features(),
-        )
-    )
-    add(
-        entry(
-            ai, McpStr.entry(), AppRoute.McpService,
-            summary = McpStr.entrySummary(),
-        )
-    )
-
     // ── 桌面小部件 ──
     if (scope.showWidget) {
         val widget = SettingsSearchGroup.Widget
@@ -436,8 +389,8 @@ internal fun settingsSearchIndex(
     val dataSourceSection = PreferenceStr.dataSources()
     add(
         entry(
-            personalization, PreferenceStr.eduRepoSource(), AppRoute.PreferenceSettings,
-            summary = PreferenceStr.eduRepoSourceSummary(), section = dataSourceSection,
+            personalization, PreferenceStr.campusRepoSource(), AppRoute.PreferenceSettings,
+            summary = PreferenceStr.campusRepoSourceSummary(), section = dataSourceSection,
         )
     )
     add(
@@ -455,54 +408,10 @@ internal fun settingsSearchIndex(
 
     // ── 导入导出 ──
     val importExport = SettingsSearchGroup.ImportExport
-    val importMethodsSection = BackupStr.importMethods()
-    val shareCodeSection = BackupStr.shareCodeSection()
-    val fileSection = BackupStr.fileSection()
     val exportSection = BackupStr.exportSchedule()
     val exportFormatSection = BackupStr.exportFormat()
-    add(entry(importExport, SettingsStr.importExport(), AppRoute.ImportExport))
-    add(
-        entry(
-            importExport, BackupStr.aiTextImport(), AppRoute.ImportExport,
-            summary = BackupStr.aiTextImportSummary(), section = importMethodsSection,
-        )
-    )
-    add(
-        entry(
-            importExport, BackupStr.educationalImport(), AppRoute.ImportExport,
-            summary = BackupStr.educationalImportSummary(), section = importMethodsSection,
-        )
-    )
-    add(
-        entry(
-            importExport, BackupStr.shareCodeImport(), AppRoute.ImportExport,
-            summary = BackupStr.shareCodeImportSummary(), section = shareCodeSection,
-        )
-    )
-    add(
-        entry(
-            importExport, BackupStr.wakeUpCodeImport(), AppRoute.ImportExport,
-            summary = BackupStr.wakeUpCodeImportSummary(), section = shareCodeSection,
-        )
-    )
-    add(
-        entry(
-            importExport, BackupStr.starLinkCodeImport(), AppRoute.ImportExport,
-            summary = BackupStr.starLinkCodeImportSummary(), section = shareCodeSection,
-        )
-    )
-    add(
-        entry(
-            importExport, BackupStr.jsonFileImport(), AppRoute.ImportExport,
-            summary = BackupStr.jsonFileImportSummary(), section = fileSection,
-        )
-    )
-    add(
-        entry(
-            importExport, BackupStr.icsFileImport(), AppRoute.ImportExport,
-            summary = BackupStr.icsFileImportSummary(), section = fileSection,
-        )
-    )
+    add(entry(importExport, BackupStr.educationalImport(), AppRoute.WebImport))
+    add(entry(importExport, BackupStr.exportSchedule(), AppRoute.ImportExport))
     add(
         entry(
             importExport, BackupStr.jsonExport(), AppRoute.ImportExport,
@@ -687,15 +596,12 @@ internal fun settingsSearchIndexFor(
     appStoreListed: Boolean,
     islandSupported: Boolean,
 ): List<SettingsSearchEntry> {
-    val byok = AiByokStore.load()
     return settingsSearchIndex(
         SettingsSearchScope(
             showUpdate = showUpdate,
             showWidget = showWidget,
             appStoreListed = appStoreListed,
             islandSupported = islandSupported,
-            byokEnabled = !AiProviders.isFree(byok.provider),
-            byokCustom = AiProviders.isCustom(byok.provider),
         )
     )
 }
@@ -863,7 +769,6 @@ private fun SettingsSearchGroupIcon(group: SettingsSearchGroup) {
     when (group) {
         SettingsSearchGroup.Schedule -> ScheduleSettingsIcon()
         SettingsSearchGroup.Reminder -> CourseReminderIcon()
-        SettingsSearchGroup.AiFeatures -> AiFeaturesIcon()
         SettingsSearchGroup.Widget -> HomeScreenWidgetIcon()
         SettingsSearchGroup.Personalization -> PersonalizationIcon()
         SettingsSearchGroup.ImportExport -> ImportExportIcon()

@@ -65,7 +65,6 @@ import com.haooz.chedule.ui.activities.classschedule.snapToFiveMinutes
 import com.haooz.chedule.ui.activities.today.TodayAssistantCardData
 import com.haooz.chedule.ui.components.PageSwitchState
 import com.haooz.chedule.ui.components.SETTINGS_BUTTON_SOURCE_ID
-import com.haooz.chedule.ui.components.SharedFileIntent
 import com.haooz.chedule.ui.navigation.AppRouter
 import com.haooz.chedule.ui.screens.CourseExpandRequest
 import com.haooz.chedule.ui.utils.FeatureLog
@@ -280,9 +279,6 @@ class CourseScheduleAppState {
         null
     /** 学期课表预览「保存为图片」：出好的海报交给宿主落盘；`null` 时下载按钮不显示（非 Android 宿主）。 */
     var onSaveScheduleImage: ((ImageBitmap) -> Unit)? = null
-    var onReadSharedFileText: ((String) -> String?)? = null
-    var sharedFileIntent: SharedFileIntent? = null
-    var onShareIntentConsumed: () -> Unit = {}
     var settingsPane: (@Composable (SettingsPaneArgs) -> Unit)? = null
     var todayAssistantCard: (@Composable (TodayAssistantCardData) -> Unit)? = null
     var updateController: UpdateController? = null

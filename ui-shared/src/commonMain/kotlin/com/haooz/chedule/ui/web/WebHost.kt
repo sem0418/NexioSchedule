@@ -6,7 +6,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.haooz.chedule.data.model.Course
-import com.haooz.chedule.data.school.AdapterData
 
 // 教务导入 WebView 的平台无关契约：外壳进 commonMain，网页本体留宿主（iOS 换 WKWebView）。
 
@@ -16,10 +15,8 @@ import com.haooz.chedule.data.school.AdapterData
 class WebHostConfig(
     /** 教务系统入口地址；null = 无（页面会兜底 about:blank） */
     val importUrl: String?,
-    /** 适配脚本在仓库里的相对路径；null = 该校无脚本（此时不注册导入桥） */
-    val assetJsPath: String?,
-    /** 学校资源目录名，脚本按它落盘 */
-    val resourceFolder: String,
+    /** Enables importing the campus timetable with the packaged adapter. */
+    val campusImport: Boolean = false,
     /** 桌面版（平板默认 true）：决定 UA 与视口覆盖策略 */
     val isDesktopMode: Boolean,
     /** 内容顶部让位高度（顶栏 + 状态栏） */
@@ -37,13 +34,6 @@ class WebHostConfig(
     val scheduleNames: List<String> = emptyList(),
     /** 当前课表名（原生选择器的默认项）。 */
     val currentScheduleName: String = "",
-    /** 适配器来源：拾光 / AI 仓库，决定脚本从哪里下载（原生宿主执行导入时用）。 */
-    val adapterSource: Int = AdapterData.SOURCE_SHUIGUANG,
-    /**
-     * 是否在 document-start 注入网络记录器。
-     * 只给 AI 教务导入开：它需要看页面自己打了哪些接口；
-     */
-    val netRecorderEnabled: Boolean = false,
 )
 
 /**

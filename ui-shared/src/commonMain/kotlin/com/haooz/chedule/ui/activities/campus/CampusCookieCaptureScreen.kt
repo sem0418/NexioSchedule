@@ -122,10 +122,7 @@ internal fun CampusCookieCaptureScreen(
     Box(modifier = Modifier.fillMaxSize().background(colors.surface)) {
         WebViewScreen(
             schoolName = request.fieldLabel,
-            resourceFolder = "",
-            adapterId = "",
             importUrl = request.entryUrl,
-            assetJsPath = null,
             webContentBackdrop = webContentBackdrop,
             contentTopPadding = statusBarHeight + topBarHeightDp + 12.dp,
             onBack = onClose,

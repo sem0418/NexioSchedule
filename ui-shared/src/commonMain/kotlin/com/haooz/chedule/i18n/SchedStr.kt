@@ -73,6 +73,7 @@ object SchedStr {
     // ── 网页导入（WebView） ──
     val importDone = L("导入完成", "Import completed", "匯入完成", "導入完成", "インポート完了")
     val noImportScript = L("无导入脚本", "No import script", "無匯入腳本", "無導入腳本", "インポートスクリプトがありません")
+    val campusImportSubtitle = L("登录后打开个人课表并查询，再执行导入", "Sign in, open your timetable, and run the query before importing", "登入後開啟個人課表並查詢，再執行匯入", "登入後開啟個人課表並查詢，再執行導入", "ログイン後、個人時間割を検索してからインポート")
     val webImportSubtitle = L("登入教务系统 → 按照提示进行导入", "Sign in to the school portal → follow the prompts to import", "登入教務系統 → 按照提示進行匯入", "登入教務系統 → 按照提示進行導入", "学務システムにログイン → 表示された手順に従ってインポート")
     val desktopMode = L("桌面版", "Desktop", "桌面版", "桌面版", "デスクトップ版")
     val mobileMode = L("手机版", "Mobile", "手機版", "手機版", "スマートフォン版")

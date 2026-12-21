@@ -22,7 +22,6 @@ sqldelight {
 
 kotlin {
     compilerOptions {
-        // AiClient / AiTransport 是 expect/actual class，Kotlin 仍标 Beta。
         freeCompilerArgs.add("-Xexpect-actual-classes")
     }
     android {
@@ -50,7 +49,6 @@ kotlin {
                     definitionFile.set(project.file("src/nativeInterop/cinterop/apple-sysctl.def"))
                     packageName = "applesysctl"
                 }
-                // AI 信封加密走 Rust（与鸿蒙同一份实现，见 native/nexio-native/src/ai_crypto.rs）。
                 // 静态库由 :ui-shared 的 buildRustIos* 编出来，core 只声明绑定：
                 // klib 里记下 -libraryPath，真正的链接发生在上层的 NexioShared framework。
                 cinterops.create("nexio") {

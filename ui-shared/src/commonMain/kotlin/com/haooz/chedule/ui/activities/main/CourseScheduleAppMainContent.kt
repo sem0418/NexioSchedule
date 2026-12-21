@@ -109,7 +109,6 @@ import com.haooz.chedule.ui.components.LocalPageStartPadding
 import com.haooz.chedule.ui.components.PageSwitchState
 import com.haooz.chedule.ui.components.PublishNativeBottomBar
 import com.haooz.chedule.ui.components.ScheduleBottomBar
-import com.haooz.chedule.ui.components.ShareImportDialog
 import com.haooz.chedule.ui.components.SoftGlassSurface
 import com.haooz.chedule.ui.components.TabletNavSamplingTracker
 import com.haooz.chedule.ui.components.TabletNavSideState
@@ -615,7 +614,6 @@ internal fun CourseScheduleAppMainContent(
             val otherGlassWanted = showJumpWeekDialog ||
                 showAddDialog ||
                 notice != null ||
-                sharedFileIntent != null ||
                 showDeleteConfirmDialog ||
                 showPasteRangeDialog ||
                 updateDialogShowing ||
@@ -1732,17 +1730,6 @@ internal fun CourseScheduleAppMainContent(
                             }
                         }
                     }
-
-                    // 宿主把分享 Intent 摊平成 SharedFileIntent，并提供读 uri 全文的回调
-                    ShareImportDialog(
-                        shareIntent = sharedFileIntent,
-                        onShareIntentConsumed = onShareIntentConsumed,
-                        readSharedFileText = { uriString -> onReadSharedFileText?.invoke(uriString) },
-                        courseViewModel = viewModel,
-                        scheduleViewModel = scheduleViewModel,
-                        settingsViewModel = settingsViewModel,
-                        liquidGlassBackdrop = overlayGlassBackdrop,
-                    )
 
                     // 更新能力（检查/下载/校验/安装）由宿主注入
                     val updatePageRouter = LocalAppRouter.current

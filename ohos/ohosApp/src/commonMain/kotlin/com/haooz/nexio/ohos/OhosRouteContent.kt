@@ -20,25 +20,18 @@ import androidx.compose.ui.unit.sp
 import com.haooz.chedule.data.platform.ScheduleEffects
 import com.haooz.chedule.i18n.ChromeStr
 import com.haooz.chedule.ui.activities.ReminderPermissionRow
-import com.haooz.chedule.ui.activities.ScheduleDataManageMode
 import com.haooz.chedule.ui.navigation.AboutRoute
-import com.haooz.chedule.ui.navigation.AiEduImportHistoryRoute
-import com.haooz.chedule.ui.navigation.AiEduUrlEntryRoute
-import com.haooz.chedule.ui.navigation.AiFeaturesRoute
-import com.haooz.chedule.ui.navigation.AiImportRoute
 import com.haooz.chedule.ui.navigation.AppRoute
 import com.haooz.chedule.ui.navigation.AppRouter
 import com.haooz.chedule.ui.navigation.AppreciateAuthorRoute
-import com.haooz.chedule.ui.navigation.BackupAndMigrationRoute
+import com.haooz.chedule.ui.navigation.ScheduleExportRoute
 import com.haooz.chedule.ui.navigation.CampusCookieCaptureRoute
 import com.haooz.chedule.ui.navigation.BackupCenterRoute
 import com.haooz.chedule.ui.navigation.ChangelogRoute
-import com.haooz.chedule.ui.navigation.McpServiceRoute
 import com.haooz.chedule.ui.navigation.CommunicationRoute
 import com.haooz.chedule.ui.navigation.CourseManageRoute
 import com.haooz.chedule.ui.navigation.CourseReminderRoute
 import com.haooz.chedule.ui.navigation.CourseTimeSettingsRoute
-import com.haooz.chedule.ui.navigation.EducationalImportRoute
 import com.haooz.chedule.ui.navigation.FeedbackHistoryRoute
 import com.haooz.chedule.ui.navigation.FeedbackRoadmapRoute
 import com.haooz.chedule.ui.navigation.FeedbackRoute
@@ -53,7 +46,6 @@ import com.haooz.chedule.ui.navigation.UpdateSettingsRoute
 import com.haooz.chedule.ui.navigation.WeatherRoute
 import com.haooz.chedule.ui.navigation.WebDavSettingsRoute
 import com.haooz.chedule.ui.navigation.WidgetIntroRoute
-import com.haooz.chedule.ui.utils.ShareCodeImport
 import com.haooz.chedule.uishared.resources.Res
 import com.haooz.chedule.uishared.resources.about_app_icon
 import org.jetbrains.compose.resources.imageResource
@@ -111,22 +103,7 @@ fun OhosRouteContent(router: AppRouter, route: AppRoute) {
         AppRoute.Feedback -> FeedbackRoute(router)
         AppRoute.FeedbackHistory -> FeedbackHistoryRoute(router)
         AppRoute.FeedbackRoadmap -> FeedbackRoadmapRoute(router)
-        AppRoute.AiFeatures -> AiFeaturesRoute(router)
-        AppRoute.McpService -> {
-            val clipboard = LocalClipboardManager.current
-            McpServiceRoute(
-                router = router,
-                onCopyToClipboard = { text -> clipboard.setText(AnnotatedString(text)) },
-            )
-        }
         AppRoute.AppreciateAuthor -> AppreciateAuthorRoute(router)
-        AppRoute.AiImport -> {
-            val clipboard = LocalClipboardManager.current
-            AiImportRoute(
-                router = router,
-                onCopyToClipboard = { text -> clipboard.setText(AnnotatedString(text)) },
-            )
-        }
         AppRoute.WidgetIntro -> WidgetIntroRoute(
             router = router,
             // 卡片外观在 ArkTS 卡片里，这份 Compose 预览改不了它 → 隐藏自定义与边距选项
@@ -145,15 +122,12 @@ fun OhosRouteContent(router: AppRouter, route: AppRoute) {
         AppRoute.WebDavSettings -> WebDavSettingsRoute(router = router)
         AppRoute.CourseTimeSettings -> CourseTimeSettingsRoute(router = router)
         AppRoute.CourseManage -> CourseManageRoute(router = router)
-        AppRoute.EducationalImport -> EducationalImportRoute(router = router)
 
         AppRoute.ImportExport -> {
             val shareAction = rememberOhosShareAction()
             val calendarSyncAction = rememberOhosCalendarSyncAction()
-            BackupAndMigrationRoute(
+            ScheduleExportRoute(
                 router = router,
-                mode = ScheduleDataManageMode.Import,
-                switchableModes = listOf(ScheduleDataManageMode.Import, ScheduleDataManageMode.Export),
                 scheduleFileController = remember { createScheduleFileController() },
                 onShareSchedule = shareAction,
                 onSyncToCalendar = calendarSyncAction,
@@ -161,10 +135,6 @@ fun OhosRouteContent(router: AppRouter, route: AppRoute) {
                 showCalendarSync = true,
                 showWearableExport = false,
                 showWatchExport = false,
-                // 默认停在导入 tab
-                // 本站口令 / 星链走纯 HTTP；WakeUp 要无头 WebView，鸿蒙还没接（wakeUpRunner 为 null 时给明确报错）
-                onFetchShareCode = { code -> ShareCodeImport.fetchShareCode(code) },
-                onImportThirdParty = { source, code -> ShareCodeImport.importThirdParty(source, code) },
             )
         }
 
@@ -185,11 +155,7 @@ fun OhosRouteContent(router: AppRouter, route: AppRoute) {
         AppRoute.WebImport -> OhosWebImportRoute(router)
         AppRoute.CampusCookieCapture -> CampusCookieCaptureRoute(router)
         // 输入网址这步是纯 Compose，鸿蒙可用；网页那步要带回传的 JS 执行 + 模型通道，尚未搭桥
-        AppRoute.AiEduUrlEntry -> AiEduUrlEntryRoute(router = router)
-        AppRoute.AiEduImport -> RouteUnavailable(router, "AI 教务导入")
-        AppRoute.AiEduImportHistory -> AiEduImportHistoryRoute(router)
-        // 预览页只从 AI 教务导入进入，那边在鸿蒙上还不可用
-        AppRoute.AiEduPreview -> RouteUnavailable(router, "AI 教务导入")
+
     }
 }
 

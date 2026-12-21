@@ -116,9 +116,7 @@ HSPLcom/haooz/chedule/ui/activities/main/PagerMainTabPosition;->getCurrentPage()
 HSPLcom/haooz/chedule/ui/activities/main/PagerMainTabPosition;->getOffsetFraction()F
 HSPLcom/haooz/chedule/ui/activities/main/PagerMainTabPosition;->snapTo(ILkotlin/coroutines/jvm/internal/SuspendLambda;)Ljava/lang/Object;
 HSPLcom/haooz/chedule/ui/activities/main/ScheduleGlassSurfaceKt;->rememberScheduleGlassSurface(Lcom/haooz/chedule/ui/activities/main/CourseScheduleAppState;Lcom/haooz/softglass/glass/SoftGlassStyle;Landroidx/compose/ui/graphics/AndroidImageBitmap;Landroidx/compose/ui/graphics/AndroidImageBitmap;FZLandroidx/compose/runtime/GapComposer;)Lcom/haooz/chedule/ui/components/DefaultSoftGlassSurface;
-HSPLcom/haooz/chedule/ui/activities/setting/SettingsScreenKt$AiFeaturesIcon$1;->invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 HSPLcom/haooz/chedule/ui/activities/setting/SettingsSearchKt;->AboutAppIcon(ILandroidx/compose/runtime/GapComposer;)V
-HSPLcom/haooz/chedule/ui/activities/setting/SettingsSearchKt;->AiFeaturesIcon(ILandroidx/compose/runtime/GapComposer;)V
 HSPLcom/haooz/chedule/ui/activities/setting/SettingsSearchKt;->BrandAiTile(Landroidx/compose/ui/graphics/AndroidPath;Landroidx/compose/runtime/GapComposer;I)V
 HSPLcom/haooz/chedule/ui/activities/setting/SettingsSearchKt;->CommunicationIcon(ILandroidx/compose/runtime/GapComposer;)V
 HSPLcom/haooz/chedule/ui/activities/setting/SettingsSearchKt;->CourseReminderIcon(ILandroidx/compose/runtime/GapComposer;)V

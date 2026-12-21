@@ -69,7 +69,6 @@ import com.haooz.chedule.i18n.AppLanguage
 import com.haooz.chedule.i18n.LanguageStore
 import com.haooz.chedule.ui.activities.oobe.OnboardingFlow
 import com.haooz.chedule.ui.activities.today.TodayAssistantCardData
-import com.haooz.chedule.ui.components.SharedFileIntent
 import com.haooz.chedule.ui.components.TabletNavSamplingTracker
 import com.haooz.chedule.ui.components.TabletNavSideState
 import com.haooz.chedule.ui.components.rememberPageSwitchState
@@ -149,9 +148,6 @@ fun CourseScheduleApp(
     onShareSchedule: ((scheduleName: String, onSharingChanged: (Boolean) -> Unit) -> Unit)? = null,
     /** 学期课表预览「保存为图片」；非 Android 宿主传 `null` 隐藏下载按钮。 */
     onSaveScheduleImage: ((ImageBitmap) -> Unit)? = null,
-    onReadSharedFileText: ((String) -> String?)? = null,
-    sharedFileIntent: SharedFileIntent? = null,
-    onShareIntentConsumed: () -> Unit = {},
     settingsPane: (@Composable (SettingsPaneArgs) -> Unit)? = null,
     todayAssistantCard: (@Composable (TodayAssistantCardData) -> Unit)? = null,
     updateController: UpdateController? = null,
@@ -231,9 +227,6 @@ fun CourseScheduleApp(
         this.onPickWallpaperImage = onPickWallpaperImage
         this.onShareSchedule = onShareSchedule
         this.onSaveScheduleImage = onSaveScheduleImage
-        this.onReadSharedFileText = onReadSharedFileText
-        this.sharedFileIntent = sharedFileIntent
-        this.onShareIntentConsumed = onShareIntentConsumed
         this.settingsPane = settingsPane
         this.todayAssistantCard = todayAssistantCard
         this.updateController = updateController

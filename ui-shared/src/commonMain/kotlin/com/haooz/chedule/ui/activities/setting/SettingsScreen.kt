@@ -48,12 +48,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
@@ -70,6 +67,8 @@ import com.haooz.chedule.data.holiday.HolidayEntry
 import com.haooz.chedule.data.repo.ScheduleWeekContent
 import com.haooz.chedule.data.util.lengthOfMonth
 import com.haooz.chedule.data.util.todayLocalDate
+import com.haooz.chedule.i18n.BackupStr
+import com.haooz.chedule.i18n.ChromeStr
 import com.haooz.chedule.i18n.SettingsStr
 import com.haooz.nexioui.cardexpand.CardExpand
 import com.haooz.chedule.ui.components.pageTopExtra
@@ -291,75 +290,7 @@ internal fun HomeScreenWidgetIcon() {
     VectorEntryIcon(NexioIcons.All, SettingsAccents.Green)
 }
 
-/** AI 功能图标 */
-@Composable
-internal fun AiFeaturesIcon() {
-    val iconPath = remember { PathParser().parsePathString(AiIconPathData).toPath() }
-    if (LocalMonetColorEnabled.current) {
-        SettingsEntryIcon(SettingsAccents.Orange) { tint ->
-            AiGlyph(iconPath) { path -> drawPath(path, color = tint) }
-        }
-    } else {
-        BrandAiTile(iconPath)
-    }
-}
-
-/** 关掉莫奈时的品牌版：白底 + 灰色描边 + 橙蓝渐变。 */
-@Composable
-private fun BrandAiTile(iconPath: Path) {
-    val shape = remember { ContinuousRoundedRectangle(8.dp) }
-    val outline = if (isAppDarkTheme()) {
-        Color.White.copy(alpha = 0.16f)
-    } else {
-        NexioTheme.colorScheme.onSurface.copy(alpha = 0.10f)
-    }
-    val gradient = Brush.linearGradient(
-        colors = listOf(
-            Color(0xFFFF6A00),
-            Color(0xFFFFAA40),
-            Color(0xFF7FB6DE),
-            Color(0xFF008CFF)
-        ),
-        start = Offset(97f, 97f),
-        end = Offset(926f, 926f),
-    )
-    Box(
-        modifier = Modifier
-            .size(28.dp)
-            .background(Color.White, shape)
-            .border(0.5.dp, outline, shape),
-        contentAlignment = Alignment.Center,
-    ) {
-        AiGlyph(iconPath) { path -> drawPath(path, brush = gradient) }
-    }
-}
-
-/** 按原始 1024 视口绘制 AI 图形；着色方式由调用方决定（单色 / 渐变）。 */
-@Composable
-private fun AiGlyph(path: Path, draw: DrawScope.(Path) -> Unit) {
-    Canvas(modifier = Modifier.size(24.dp)) {
-        val factor = size.width / 1024f
-        scale(scaleX = factor, scaleY = factor, pivot = Offset.Zero) { draw(path) }
-    }
-}
-
-/** AI 功能图标路径（1024×1024 视口，圆形内嵌四角星镂空）。 */
-private const val AiIconPathData =
-    "M512 97.52381c228.912762 0 414.47619 185.563429 414.47619 414.47619s-185.563429 " +
-        "414.47619-414.47619 414.47619S97.52381 740.912762 97.52381 512 283.087238 " +
-        "97.52381 512 97.52381z m-12.190476 170.666666c-19.309714 0-36.035048 " +
-        "34.669714-45.031619 51.395048l-23.942095 57.197714a146.285714 146.285714 0 0 " +
-        "1-78.433524 78.433524l-57.197715 23.942095C278.479238 488.17981 243.809524 " +
-        "504.880762 243.809524 524.190476s34.669714 36.035048 51.395047 45.031619l57.197715 " +
-        "23.942095a146.285714 146.285714 0 0 1 78.433524 78.433524l23.942095 " +
-        "57.197715c9.020952 16.725333 25.721905 51.395048 45.031619 51.395047s36.035048-34.669714 " +
-        "45.031619-51.395047l23.942095-57.197715a146.285714 146.285714 0 0 1 " +
-        "78.433524-78.433524l57.197714-23.942095C721.13981 560.201143 755.809524 " +
-        "543.50019 755.809524 524.190476s-34.669714-36.035048-51.395048-45.031619l-57.197714-23.942095a146.285714 " +
-        "146.285714 0 0 1-78.433524-78.433524l-23.942095-57.197714C535.82019 302.86019 " +
-        "519.119238 268.190476 499.809524 268.190476z"
-
-/** 导入导出图标。 */
+/** 课表导入和导出的图标。 */
 @Composable
 internal fun ImportExportIcon() {
     DrawableEntryIcon(Res.drawable.ic_settings_data, SettingsAccents.Orange)
@@ -641,12 +572,6 @@ fun SettingsScreen(
                                     }
                                 )
                             }
-                            SettingsEntryRow(
-                                title = SettingsStr.aiFeatures(),
-                                icon = { AiFeaturesIcon() },
-                                selected = selectedRoute == AppRoute.AiFeatures,
-                                onClick = { openRoute(AppRoute.AiFeatures) }
-                            )
                         }
                     }
                 }
@@ -725,11 +650,19 @@ fun SettingsScreen(
                                 }
                             )
                             SettingsEntryRow(
-                                title = SettingsStr.importExport(),
+                                title = ChromeStr.educationalImport(),
+                                icon = { ImportExportIcon() },
+                                selected = selectedRoute == AppRoute.WebImport,
+                                onClick = {
+                                    FeatureLog.import("open")
+                                    openRoute(AppRoute.WebImport)
+                                }
+                            )
+                            SettingsEntryRow(
+                                title = BackupStr.exportSchedule(),
                                 icon = { ImportExportIcon() },
                                 selected = selectedRoute == AppRoute.ImportExport,
                                 onClick = {
-                                    FeatureLog.import("open")
                                     openRoute(AppRoute.ImportExport)
                                 }
                             )

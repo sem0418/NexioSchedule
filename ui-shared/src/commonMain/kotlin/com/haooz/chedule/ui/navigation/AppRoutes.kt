@@ -70,7 +70,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -106,13 +105,11 @@ import com.haooz.chedule.i18n.CommonStr
 import com.haooz.chedule.i18n.FeedbackStr
 import com.haooz.chedule.i18n.HolidayStr
 import com.haooz.chedule.i18n.ImportStr
-import com.haooz.chedule.i18n.McpStr
 import com.haooz.chedule.i18n.SettingsStr
 import com.haooz.chedule.i18n.WeatherStr
 import com.haooz.chedule.ui.activities.AboutScreen
-import com.haooz.chedule.ui.activities.AiImportScreen
 import com.haooz.chedule.ui.activities.AppreciateAuthorScreen
-import com.haooz.chedule.ui.activities.BackupAndMigrationScreen
+import com.haooz.chedule.ui.activities.ScheduleExportScreen
 import com.haooz.chedule.ui.activities.BackupBottomActionState
 import com.haooz.chedule.ui.activities.BackupCenterScreen
 import com.haooz.chedule.ui.activities.CalendarSyncResult
@@ -133,7 +130,6 @@ import com.haooz.chedule.ui.activities.ReminderAppearanceHost
 import com.haooz.chedule.ui.activities.REMINDER_ENTRY_SOURCE_ID
 import com.haooz.chedule.ui.activities.ReminderAppearanceLayer
 import com.haooz.chedule.ui.activities.ReminderPermissionRow
-import com.haooz.chedule.ui.activities.ScheduleDataManageMode
 import com.haooz.chedule.ui.activities.TimeConfigCardBounds
 import com.haooz.chedule.ui.activities.UpdateChangelogMorphLayer
 import com.haooz.chedule.ui.activities.UPDATE_CHANGELOG_SOURCE_ID
@@ -145,12 +141,6 @@ import com.haooz.chedule.ui.activities.WebDavSettingsScreen
 import com.haooz.chedule.ui.activities.WidgetCustomizeOverlay
 import com.haooz.chedule.ui.activities.WidgetCustomizeRequest
 import com.haooz.chedule.ui.activities.WidgetIntroScreen
-import com.haooz.chedule.ui.activities.eduimport.AiEduImportHistoryScreen
-import com.haooz.chedule.ui.activities.eduimport.AiEduImportScreen
-import com.haooz.chedule.ui.activities.eduimport.AiEduPreviewScreen
-import com.haooz.chedule.ui.activities.eduimport.AiEduUrlEntryScreen
-import com.haooz.chedule.ui.activities.eduimport.EduImportUpdater
-import com.haooz.chedule.ui.activities.eduimport.EducationalImportScreen
 import com.haooz.chedule.ui.activities.eduimport.WebImportScreen
 import com.haooz.chedule.ui.activities.main.RenderSettingsPane
 import com.haooz.chedule.ui.activities.main.SettingsPaneArgs
@@ -172,12 +162,10 @@ import com.haooz.chedule.ui.components.NoopWatchSyncController
 import com.haooz.chedule.ui.components.WatchSyncController
 import com.haooz.chedule.ui.components.rememberPageSwitchState
 import com.haooz.chedule.ui.components.text.material.Text
-import com.haooz.chedule.ui.screens.AiFeaturesScreen
 import com.haooz.chedule.ui.activities.campus.CampusCookieCaptureScreen
 import com.haooz.chedule.ui.activities.campus.CampusCookieCaptureSession
 import com.haooz.chedule.ui.activities.courseMorphSourceId
 import com.haooz.chedule.ui.screens.CourseEditScreen
-import com.haooz.chedule.ui.screens.McpServiceScreen
 import com.haooz.chedule.ui.screens.ScheduleSettingsScreen
 import com.haooz.chedule.ui.screens.TimeConfigEditScreen
 import com.haooz.chedule.ui.theme.AppNexioTheme
@@ -194,10 +182,7 @@ import com.haooz.chedule.ui.utils.NativeDocumentAction
 import com.haooz.chedule.ui.utils.NativeDocumentActionEffect
 import com.haooz.chedule.ui.utils.NativeDocumentOverlayEffect
 import com.haooz.chedule.ui.utils.PredictiveBackAnimation
-import com.haooz.chedule.ui.utils.ShareCodeFetchResult
 import com.haooz.chedule.ui.utils.ShiftModeRequest
-import com.haooz.chedule.ui.utils.ThirdPartySharePayload
-import com.haooz.chedule.ui.utils.ThirdPartyShareSource
 import com.haooz.nexioui.motion.LocalMorphSourceExclusions
 import com.haooz.nexioui.motion.TransitionLayerImage
 import com.haooz.nexioui.motion.TransitionLayerSnapshot
@@ -360,97 +345,6 @@ private fun RefreshTopBarAction(
 }
 
 /**
- * 教务导入路由（学校 / 适配器选择）。
- *
- * @param isInFreeformWindow Android 读 `Activity.isInMultiWindowMode`；桌面/iOS 传 false。
- */
-@Composable
-fun EducationalImportRoute(
-    router: AppRouter,
-    isInFreeformWindow: Boolean = false,
-) {
-    // 进入页面即触发脚本索引更新，7 天节流一次
-    LaunchedEffect(Unit) { EduImportUpdater.startUpdateIfNeeded() }
-    val isUpdating by EduImportUpdater.isUpdating.collectAsState()
-    val dataVersion by EduImportUpdater.dataVersion.collectAsState()
-
-    EducationalImportScreen(
-        isInFreeformWindow = isInFreeformWindow,
-        isUpdating = isUpdating,
-        dataVersion = dataVersion,
-        onForceUpdate = { EduImportUpdater.forceUpdate() },
-        onFinish = { router.popBack() },
-        // 使用路由自带的 router：iOS 原生文档页容器不 provide LocalAppRouter
-        onOpenWebImport = { router.navigate(AppRoute.WebImport) },
-        onOpenAiImport = { router.navigate(AppRoute.AiEduUrlEntry) },
-    )
-}
-
-/**
- * AI 教务导入路由：由模型读取页面、调用接口并生成适配脚本。
- *
- * 网页宿主与 [WebImportRoute] 共用 [WebHost] 契约；脚本由模型现场生成，执行前被沙箱拦截，
- * 课程统一走本地预览确认。
- */
-@Composable
-fun AiEduImportRoute(
-    router: AppRouter,
-    webHostFactory: @Composable (WebHostConfig, WebHostEvents) -> WebHost,
-) {
-    AiEduImportScreen(
-        webHostFactory = webHostFactory,
-        onBack = { router.popBack() },
-        onOpenPreview = { router.navigate(AppRoute.AiEduPreview) },
-    )
-}
-
-/**
- * AI 教务导入第一步：输入教务网址（平板内嵌右栏，不走全屏）。
- *
- * 地址经 `AiEduUrlHolder` 交给全屏的 [AiEduImportRoute]；命中本地适配时走适配器导入页。
- */
-@Composable
-fun AiEduUrlEntryRoute(router: AppRouter) {
-    AiEduUrlEntryScreen(
-        onBack = { router.popBack() },
-        onOpenHistory = { router.navigate(AppRoute.AiEduImportHistory) },
-        onOpenAdapterImport = { router.navigate(AppRoute.WebImport) },
-        onOpenWeb = { router.navigate(AppRoute.AiEduImport) },
-    )
-}
-
-/**
- * AI 教务导入的课程预览：确认写入后，预览页与 AI 导入页一同出栈。
- *
- * 草稿经 `AiEduPreviewHolder` 传入，出栈时清空。
- */
-@Composable
-fun AiEduPreviewRoute(router: AppRouter) {
-    DocumentPageScaffold(
-        title = ImportStr.aiEduPreviewTitle(),
-        onBack = { router.popBack() },
-    ) { scrollBehavior, backdrop ->
-        AiEduPreviewScreen(
-            onImported = {
-                // 先退预览页，再退 AI 导入页
-                router.popBack()
-                router.popBack()
-            },
-            scrollBehavior = scrollBehavior,
-            liquidGlassBackdrop = backdrop,
-        )
-    }
-}
-
-/** AI 教务导入历史：AI 写过的每一版脚本。 */
-@Composable
-fun AiEduImportHistoryRoute(router: AppRouter) {
-    DocumentRoute(title = ImportStr.aiEduHistoryTitle(), router = router) { scrollBehavior ->
-        AiEduImportHistoryScreen(scrollBehavior = scrollBehavior)
-    }
-}
-
-/**
  * 校园功能包获取 Cookie：独立一层从右侧推入，网页内容复用 [CampusCookieCaptureScreen] / WebViewScreen。
  * 请求经 `CampusCookieCaptureSession` 带入，捕获结果回传给登录页。
  */
@@ -478,10 +372,7 @@ fun CampusCookieCaptureRoute(
     )
 }
 
-/**
- * 网页导入路由：教务导入第二步，独立一层从右侧推入（返回先回学校选择页）。
- * 选中项由 `EduImportSelection` 带入。
- */
+/** Opens the campus timetable import page directly. */
 @Composable
 fun WebImportRoute(
     router: AppRouter,
@@ -1286,30 +1177,6 @@ fun BackupCenterRoute(
         )
     }
 }
-
-/**
- * AI 文本导入路由。
- *
- * @param onCopyToClipboard 复制提示词到系统剪切板：Android 用 `ClipboardManager`，iOS 用 `UIPasteboard`，桌面用 `Toolkit`；默认空实现。
- */
-@Composable
-fun AiImportRoute(
-    router: AppRouter,
-    onCopyToClipboard: (String) -> Unit = {},
-) {
-    DocumentPageScaffold(
-        title = ChromeStr.aiImport(),
-        onBack = { router.popBack() },
-    ) { scrollBehavior, backdrop ->
-        AiImportScreen(
-            onBack = { router.popBack() },
-            scrollBehavior = scrollBehavior,
-            liquidGlassBackdrop = backdrop,
-            onCopyToClipboard = onCopyToClipboard,
-        )
-    }
-}
-
 /**
  * 节假日与调休路由。网络请求统一走 `:core` 的 [createHttpService]（iOS 为 NSURLSession，
  * 桌面为 OkHttp），协程调度使用 [ioDispatcher]。
@@ -1558,48 +1425,6 @@ fun WidgetIntroRoute(
         }
     }
 }
-
-/**
- * AI 功能路由：免费额度、自带服务商设置与各功能入口。
- */
-@Composable
-fun AiFeaturesRoute(router: AppRouter) {
-    DocumentPageScaffold(
-        title = SettingsStr.aiFeatures(),
-        onBack = { router.popBack() },
-    ) { scrollBehavior, backdrop ->
-        AiFeaturesScreen(
-            scrollBehavior = scrollBehavior,
-            liquidGlassBackdrop = backdrop,
-            onOpenMcp = { router.navigate(AppRoute.McpService) },
-            onOpenReminder = { router.navigate(AppRoute.CourseReminder) },
-            onOpenEduImport = { router.navigate(AppRoute.AiEduUrlEntry) },
-            onOpenTextImport = { router.navigate(AppRoute.AiImport) },
-        )
-    }
-}
-
-/**
- * MCP 服务路由：本地服务开关、地址与接入说明。
- *
- * @param onCopyToClipboard 复制服务器地址；各端注入系统剪切板实现，默认空实现。
- */
-@Composable
-fun McpServiceRoute(
-    router: AppRouter,
-    onCopyToClipboard: (String) -> Unit = {},
-) {
-    DocumentPageScaffold(
-        title = McpStr.title(),
-        onBack = { router.popBack() },
-    ) { scrollBehavior, _ ->
-        McpServiceScreen(
-            scrollBehavior = scrollBehavior,
-            onCopyToClipboard = onCopyToClipboard,
-        )
-    }
-}
-
 /**
  * 课程提醒路由。
  *
@@ -1830,26 +1655,11 @@ fun WebDavSettingsRoute(
     }
 }
 
-/**
- * 课表导入 / 导出（共用 [BackupAndMigrationScreen]，仅 [mode] 不同）。
- *
- * [switchableModes] 非空时启用「导入导出」胶囊切换页，留空为单模式页。
- * 入口须走路由，不能是独立 Activity。
- *
- * @param scheduleFileController Android 注入 `AndroidScheduleFileController(context)`；iOS/桌面用 [NoopScheduleFileController]（点导入会提示不可用）。
- */
+/** Opens the export screen without switching to an import mode. */
 @Composable
-fun BackupAndMigrationRoute(
+fun ScheduleExportRoute(
     router: AppRouter,
-    mode: ScheduleDataManageMode,
-    /** 非空时启用胶囊切换页。 */
-    switchableModes: List<ScheduleDataManageMode> = emptyList(),
     scheduleFileController: ScheduleFileController = NoopScheduleFileController,
-    onFetchShareCode: suspend (code: String) -> Result<ShareCodeFetchResult> =
-        { Result.failure(IllegalStateException(ChromeStr.platformUnsupported(ChromeStr.shareCodeImport()))) },
-    onImportThirdParty: suspend (source: ThirdPartyShareSource, code: String)
-    -> Result<ThirdPartySharePayload> =
-        { source, _ -> Result.failure(IllegalStateException(ChromeStr.platformUnsupported(source.displayName))) },
     onShareSchedule: (scheduleName: String, onSharingChanged: (Boolean) -> Unit) -> Unit = { _, _ -> },
     onExportToWearable: suspend (scheduleName: String) -> String? = { null },
     watchSyncController: WatchSyncController = NoopWatchSyncController,
@@ -1859,86 +1669,24 @@ fun BackupAndMigrationRoute(
     showWearableExport: Boolean = true,
     showWatchExport: Boolean = true,
 ) {
-    val switchable = switchableModes.size > 1
-    val pageCount = switchableModes.size.coerceAtLeast(1)
-    val initialPage = switchableModes.indexOf(mode).coerceIn(0, pageCount - 1)
-    // selectedTab 由胶囊与页面手势松手写入
-    var selectedTab by remember(mode) { mutableIntStateOf(initialPage) }
-    val pageSwitch = rememberPageSwitchState(initialPage)
-    LaunchedEffect(switchable, selectedTab, pageCount) {
-        if (switchable) pageSwitch.animateTo(selectedTab.coerceIn(0, pageCount - 1))
-    }
-    // 拖动时冻结滑块，松手后强制吸附
-    var pillFreezeKey by remember(mode) { mutableIntStateOf(0) }
-    var pillAlignKey by remember(mode) { mutableIntStateOf(0) }
-    val goToPage: (Int) -> Unit = { index ->
-        selectedTab = index.coerceIn(0, pageCount - 1)
-    }
-    val title = ChromeStr.importExport()
     DocumentPageScaffold(
-        title = title,
+        title = BackupStr.exportSchedule(),
         onBack = { router.popBack() },
-        headerOverlay = if (switchable) {
-            { backdrop, _ ->
-                SegmentedControl(
-                    options = switchableModes.map { modeTabLabel(it) },
-                    selectedIndex = selectedTab.coerceIn(0, switchableModes.lastIndex),
-                    onSelect = goToPage,
-                    selectOnPress = true,
-                    freezeKey = pillFreezeKey,
-                    alignKey = pillAlignKey,
-                    backdrop = backdrop,
-                    surfaceAlpha = LocalTopBarMaterial.current?.alpha?.invoke() ?: 1f,
-                    modifier = segmentControlModifier(),
-                )
-            }
-        } else null,
     ) { scrollBehavior, backdrop ->
-        // 两页与单模式页共用参数表
-        val screen: @Composable (ScheduleDataManageMode, Dp) -> Unit = { pageMode, topExtra ->
-            BackupAndMigrationScreen(
-                scrollBehavior = scrollBehavior,
-                liquidGlassBackdrop = backdrop,
-                mode = pageMode,
-                topExtra = topExtra,
-                scheduleFileController = scheduleFileController,
-                onFetchShareCode = onFetchShareCode,
-                onImportThirdParty = onImportThirdParty,
-                onShareSchedule = onShareSchedule,
-                onExportToWearable = onExportToWearable,
-                watchSyncController = watchSyncController,
-                onSyncToCalendar = onSyncToCalendar,
-                showShareCodeExport = showShareCodeExport,
-                showCalendarSync = showCalendarSync,
-                showWearableExport = showWearableExport,
-                showWatchExport = showWatchExport,
-            )
-        }
-        if (switchable) {
-            HorizontalPageSwitch(
-                state = pageSwitch,
-                pageCount = pageCount,
-                modifier = Modifier.fillMaxSize(),
-                // 手势接管：停住滑块
-                onGestureStart = { pillFreezeKey++ },
-                // 松手回灌落点并吸附滑块
-                onGestureEnd = { page ->
-                    selectedTab = page
-                    pillAlignKey++
-                },
-            ) { page ->
-                screen(switchableModes[page], 64.dp)
-            }
-        } else {
-            screen(mode, 0.dp)
-        }
+        ScheduleExportScreen(
+            scrollBehavior = scrollBehavior,
+            liquidGlassBackdrop = backdrop,
+            scheduleFileController = scheduleFileController,
+            onShareSchedule = onShareSchedule,
+            onExportToWearable = onExportToWearable,
+            watchSyncController = watchSyncController,
+            onSyncToCalendar = onSyncToCalendar,
+            showShareCodeExport = showShareCodeExport,
+            showCalendarSync = showCalendarSync,
+            showWearableExport = showWearableExport,
+            showWatchExport = showWatchExport,
+        )
     }
-}
-
-/** 导入导出页胶囊短标签。 */
-private fun modeTabLabel(mode: ScheduleDataManageMode): String = when (mode) {
-    ScheduleDataManageMode.Import -> ChromeStr.importTab()
-    ScheduleDataManageMode.Export -> ChromeStr.exportTab()
 }
 
 /**

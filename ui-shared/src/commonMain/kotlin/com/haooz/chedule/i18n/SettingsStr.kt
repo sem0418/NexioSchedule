@@ -41,7 +41,6 @@ object SettingsStr {
     val courseReminderSummary = L("课前提醒、次日课程提醒", "Before-class and next-day reminders", "課前提醒、次日課程提醒", "課前提醒、次日課程提醒", "授業前リマインダーと翌日の授業リマインダー")
     val holidayAndWorkswap = L("节假日与调休", "Holidays & Adjusted Workdays", "節假日與調休", "節假日與調休", "休日と振替出勤日")
     val homeScreenWidget = L("桌面小部件", "Widgets", "桌面小工具", "桌面小工具", "ホーム画面ウィジェット")
-    val aiFeatures = L("AI 功能", "AI Features", "AI 功能", "AI 功能", "AI 機能")
     val shiftMode = L("排班模式", "Shift Mode", "排班模式", "排班模式", "シフトモード")
     val shiftModeSummary = L("同时对比多个课表的排班情况", "Compare shifts across multiple schedules at once", "同時對比多個課表的排班情況", "同時對比多個課表的排班情況", "複数の時間割のシフトを一度に比較できます")
     val enterShiftMode = L("进入排班模式", "Enter Shift Mode", "進入排班模式", "進入排班模式", "シフトモードに入る")

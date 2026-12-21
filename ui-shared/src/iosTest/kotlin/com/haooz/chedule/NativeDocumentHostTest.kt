@@ -18,11 +18,11 @@ class NativeDocumentHostTest {
     @Test
     fun documentNavigationStaysInsideTheNativeStack() {
         val host = IosAppHost()
-        host.router.navigate(AppRoute.EducationalImport)
+        host.navigateNativeDocument("educational_import")
         host.router.navigate(AppRoute.Changelog)
         assertEquals(2, host.nativeRouteIds.size)
         assertEquals(0, host.router.depth)
-        assertEquals("选择学校", host.nativeRouteTitle(host.nativeRouteIds.first()))
+        assertEquals("教务系统导入", host.nativeRouteTitle(host.nativeRouteIds.first()))
         assertEquals("更新日志", host.nativeRouteTitle(host.nativeRouteIds.last()))
     }
 
@@ -174,13 +174,12 @@ class NativeDocumentHostTest {
             AppRoute.AppreciateAuthor to "捐赠支持",
             AppRoute.PreferenceSettings to "应用个性化",
             AppRoute.UpdateSettings to "更新",
-            AppRoute.AiImport to "AI 文本导入",
             AppRoute.WidgetIntro to "桌面小部件",
             AppRoute.CourseReminder to "课程提醒",
             AppRoute.HolidaySettings to "节假日与调休",
             AppRoute.WebDavSettings to "WebDAV 云同步",
             AppRoute.ScheduleBackup to "备份与同步",
-            AppRoute.ImportExport to "导入导出",
+            AppRoute.ImportExport to "导出课表",
             AppRoute.About to "关于应用",
             AppRoute.CourseTimeSettings to "上课时间",
             AppRoute.ScheduleSettings to "课表管理",
@@ -215,10 +214,10 @@ class NativeDocumentHostTest {
     @Test
     fun educationalImportIsNativeSoNestedPagesAreReachable() {
         val host = IosAppHost()
-        assertTrue(AppRoute.EducationalImport.isNativeDocument())
-        host.router.navigate(AppRoute.EducationalImport)
+        assertTrue(AppRoute.WebImport.isNativeDocument())
+        host.navigateNativeDocument("educational_import")
         assertEquals(1, host.nativeRouteIds.size)
-        assertEquals("选择学校", host.nativeRouteTitle(host.nativeRouteIds.single()))
+        assertEquals("教务系统导入", host.nativeRouteTitle(host.nativeRouteIds.single()))
         assertEquals(0, host.router.depth)
     }
 

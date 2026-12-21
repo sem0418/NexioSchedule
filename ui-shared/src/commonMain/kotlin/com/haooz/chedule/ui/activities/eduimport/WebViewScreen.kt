@@ -59,8 +59,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.haooz.chedule.data.model.Course
 import com.haooz.chedule.data.platform.showToast
-import com.haooz.chedule.data.school.AdapterData
-import com.haooz.chedule.data.school.ScriptRepository
 import com.haooz.chedule.i18n.AppLanguage
 import com.haooz.chedule.i18n.CommonStr
 import com.haooz.chedule.i18n.SchedStr
@@ -78,6 +76,7 @@ import com.haooz.chedule.ui.utils.bottomFloatingPadding
 import com.haooz.chedule.ui.utils.isAppDarkTheme
 import com.haooz.chedule.ui.utils.screenWidthDp
 import com.haooz.chedule.ui.web.NoopWebHost
+import com.haooz.chedule.ui.web.CampusEduImport
 import com.haooz.chedule.ui.web.WebHost
 import com.haooz.chedule.ui.web.WebHostConfig
 import com.haooz.chedule.ui.web.WebHostEvents
@@ -91,8 +90,8 @@ import com.haooz.softglass.backdrop.effects.blur
 import com.haooz.softglass.backdrop.effects.runtimeShaderEffect
 import com.haooz.softglass.shape.ContinuousCapsule
 import com.haooz.softglass.shape.ContinuousRoundedRectangle
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
 import org.jetbrains.compose.resources.painterResource
 import com.haooz.nexioui.button.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -133,20 +132,9 @@ private data class SelectionData(
 
 @Composable
 fun WebViewScreen(
-    /**
-     * 学校名。**不再是 `SchoolData`**：AI 教务导入没有「学校/适配器」这个概念，
-     * 它拿到的只是一个用户填的地址。这里拆成纯字符串，两种来源都能用。
-     */
     schoolName: String,
-    /** 脚本资源目录（AI 场景为空串：没有现成适配脚本） */
-    resourceFolder: String,
-    adapterId: String,
     importUrl: String?,
-    assetJsPath: String?,
-    /** 适配器来源：拾光 / AI 仓库，决定脚本从哪里下载 */
-    adapterSource: Int = AdapterData.SOURCE_SHUIGUANG,
-    /** 是否注入页面网络记录器（只有 AI 教务导入需要） */
-    netRecorderEnabled: Boolean = false,
+    campusImport: Boolean = false,
     webContentBackdrop: LayerBackdrop,
     contentTopPadding: Dp = 0.dp,
     scheduleNames: List<String> = emptyList(),
@@ -160,7 +148,7 @@ fun WebViewScreen(
     onReloadRef: ((() -> Unit) -> Unit)? = null,
     /** 网页宿主工厂：Android 注入 `AndroidWebHost`，桌面/iOS 用 [NoopWebHost]。 */
     webHostFactory: @Composable (WebHostConfig, WebHostEvents) -> WebHost = { _, _ -> NoopWebHost },
-    // ── 底部悬浮条的外观与动作（默认值 = 原「执行导入」行为，AI 教务导入会覆盖） ──
+    // ── 底部悬浮条的外观与动作 ──
     /** 悬浮条主标题，默认就是学校名 */
     dockTitle: String = schoolName,
     /** 悬浮条副标题；null 用「点击下方按钮执行导入」那套原话 */
@@ -171,12 +159,6 @@ fun WebViewScreen(
     primaryActionEnabled: Boolean? = null,
     /** 主按钮动作；null = 沿用原「执行导入」 */
     onPrimaryAction: (() -> Unit)? = null,
-    /**
-     * 宿主创建好后回调一次。
-     *
-     * AI 教务导入的 agent 要在同一台 WebView 上跑工具，但它拿不到这里 remember 出来的宿主 ——
-     * 与其让外层再构造一份 config（两处必然漂移），不如在这里把实例交出去。
-     */
     onHostReady: (WebHost) -> Unit = {},
 ) {
     val isTablet = isTabletWidth()
@@ -200,13 +182,6 @@ fun WebViewScreen(
 
     LaunchedEffect(pageTitle) { onPageTitleChanged(pageTitle) }
     val currentOnTopColorChanged by rememberUpdatedState(onTopColorChanged)
-
-    // 进入页面时按需预下载适配脚本，失败不阻塞页面
-    LaunchedEffect(resourceFolder, assetJsPath, adapterSource) {
-        val path = assetJsPath ?: return@LaunchedEffect
-        ScriptRepository(ScriptRepository.getRepoUrl())
-            .ensureScript(resourceFolder, path, adapterSource)
-    }
 
     var alertData by remember { mutableStateOf<AlertData?>(null) }
     var promptData by remember { mutableStateOf<PromptData?>(null) }
@@ -312,8 +287,7 @@ fun WebViewScreen(
     val webHost = webHostFactory(
         WebHostConfig(
             importUrl = importUrl,
-            assetJsPath = assetJsPath,
-            resourceFolder = resourceFolder,
+            campusImport = campusImport,
             isDesktopMode = isDesktopMode,
             // iOS：顶部让位交给系统安全区，Compose 不推 WebView
             contentTopPadding = if (nativeChrome != null) 0.dp else contentTopPadding,
@@ -323,7 +297,6 @@ fun WebViewScreen(
             schoolName = schoolName,
             scheduleNames = scheduleNames,
             currentScheduleName = currentScheduleName,
-            netRecorderEnabled = netRecorderEnabled,
         ),
         webHostEvents,
     )
@@ -365,9 +338,9 @@ fun WebViewScreen(
         )
     }
 
-    val primaryEnabled = primaryActionEnabled ?: (assetJsPath != null)
+    val primaryEnabled = primaryActionEnabled ?: campusImport
     val onExecuteImport: () -> Unit = onPrimaryAction ?: {
-        if (assetJsPath != null) {
+        if (campusImport) {
             showCourseTablePicker = true
         } else {
             showToast(SchedStr.noImportScript(), longDuration = true)
@@ -395,23 +368,18 @@ fun WebViewScreen(
     val scope = rememberCoroutineScope()
 
     val executeImportWithTable: (String) -> Unit = { tableId ->
-        assetJsPath?.let { path ->
-            scope.launch {
-                val scriptFile = ScriptRepository(ScriptRepository.getRepoUrl())
-                    .ensureScript(resourceFolder, path, adapterSource)
-                if (scriptFile != null) {
-                    val jsCode = scriptFile.readText()
-                    webHost.setImportTableId(tableId)
-                    // 课表名可含引号/换行，必须转义成合法 JS 字面量（否则整段脚本语法错误）
-                    val tableIdLiteral = Json.encodeToString(tableId)
-                    val fullJsCode = "window.currentTableId = $tableIdLiteral;\n$jsCode"
-                    webHost.evaluateJavascript(fullJsCode)
-                    showToast(SchedStr.runningImportScript())
-                } else {
-                    showToast(SchedStr.scriptDownloadFailed(path), longDuration = true)
-                }
+        scope.launch {
+            val script = try {
+                CampusEduImport.readScript()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                showToast(SchedStr.noImportScript(), longDuration = true)
+                return@launch
             }
-        } ?: showToast(SchedStr.noImportScript(), longDuration = true)
+            webHost.setImportTableId(tableId)
+            webHost.evaluateJavascript(script)
+        }
     }
 
     // 单选列表对话框

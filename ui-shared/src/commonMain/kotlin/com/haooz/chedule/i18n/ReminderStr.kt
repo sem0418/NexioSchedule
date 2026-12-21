@@ -109,8 +109,6 @@ object ReminderStr {
     val abbreviationScope = L("精简范围", "Scope", "精簡範圍", "精簡範圍", "短縮する範囲")
     val methodRegex = L("正则精简", "Regex", "正則精簡", "正則精簡", "正規表現で短縮")
     val methodRegexSummary = L("按预设规则对地点进行精简", "Abbreviate classrooms with preset rules", "按預設規則對地點進行精簡", "按預設規則對地點進行精簡", "事前設定したルールで場所を短縮します")
-    val methodAi = L("AI 精简", "AI", "AI 精簡", "AI 精簡", "AI 短縮")
-    val methodAiSummary = L("一键按课表生成精简结果", "Generate abbreviations from the schedule in one tap", "一鍵按課表生成精簡結果", "一鍵按課表生成精簡結果", "時間割からワンタップで短縮結果を生成")
     val viewAbbreviationPreview = L("查看精简预览", "Preview Abbreviations", "檢視精簡預覽", "查看精簡預覽", "短縮プレビューを見る")
     val viewAbbreviationPreviewSummary =
         L("预览精简后的课程地点", "Preview the abbreviated courses and classrooms", "預覽精簡後的課程地點", "預覽精簡後的課程地點", "短縮後の授業場所をプレビュー")
@@ -127,9 +125,6 @@ object ReminderStr {
     val oneTapAbbreviate = L("一键精简", "One-Tap Abbreviation", "一鍵精簡", "一鍵精簡", "ワンタップで短縮")
     val alreadyShort =
         L("这些地点已经很短了，没有可精简的", "These classroom names are already short, nothing to abbreviate", "這些地點已經很短了，沒有可精簡的", "這些地點已經很短了，沒有可精簡的", "これらの場所名はもう十分短く、短縮できるものがありません")
-    val aiShrinkFailedS = L("AI 精简失败：%s", "AI abbreviation failed: %s", "AI 精簡失敗：%s", "AI 精簡失敗：%s", "AI による短縮に失敗しました：%s")
-    val aiShrinkDoneRemaining = L("已精简 %d 条，今天还能用 %d 次", "Abbreviated %d entries, %d uses left today", "已精簡 %d 條，今天還能用 %d 次", "已精簡 %d 條，今天還能用 %d 次", "%d 件を短縮しました。本日はあと %d 回使用できます")
-    val aiShrinkDone = L("已精简 %d 条", "Abbreviated %d entries", "已精簡 %d 條", "已精簡 %d 條", "%d 件を短縮しました")
     val unknownError = L("未知错误", "Unknown error", "未知錯誤", "未知錯誤", "不明なエラー")
 
     // 权限设置

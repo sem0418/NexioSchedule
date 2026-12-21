@@ -10,6 +10,4 @@ object ApiEndpoints {
     const val APPRECIATIONS_TOP = "$BASE/api/appreciations/top"
     const val FEEDBACK = "$BASE/api/feedback"
     const val SHARE = "$BASE/api/share"
-    const val AI = "$BASE/api/ai"
-    const val AI_EDU_SCRIPTS = "$BASE/api/ai/edu-scripts"
 }

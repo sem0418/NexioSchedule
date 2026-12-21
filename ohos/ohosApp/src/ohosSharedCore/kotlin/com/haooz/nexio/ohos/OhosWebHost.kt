@@ -10,13 +10,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import com.haooz.chedule.data.platform.showToast
-import com.haooz.chedule.data.school.ScriptRepository
 import com.haooz.chedule.data.util.optBoolean
 import com.haooz.chedule.data.util.optDouble
 import com.haooz.chedule.data.util.optString
 import com.haooz.chedule.data.util.parseJsonObject
 import com.haooz.chedule.i18n.ImportStr
 import com.haooz.chedule.i18n.L
+import com.haooz.chedule.ui.web.CampusEduImport
 import com.haooz.chedule.ui.web.EduBridgeReject
 import com.haooz.chedule.ui.web.EduImportBridgeCore
 import com.haooz.chedule.ui.web.JS_PROMISE_BRIDGE
@@ -37,6 +37,7 @@ import kotlinx.cinterop.toKString
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
@@ -106,9 +107,7 @@ actual fun rememberOhosWebHost(config: WebHostConfig, events: WebHostEvents): We
     val controller = remember { OhosWebHostController() }
 
     controller.events = currentEvents
-    controller.resourceFolder = config.resourceFolder
-    controller.assetJsPath = config.assetJsPath
-    controller.adapterSource = config.adapterSource
+    controller.campusImport = config.campusImport
 
     LaunchedEffect(Unit) {
         activeController = controller
@@ -150,10 +149,7 @@ actual fun rememberOhosWebHost(config: WebHostConfig, events: WebHostEvents): We
 private class OhosWebHostController {
 
     var events: WebHostEvents = WebHostEvents()
-    var resourceFolder: String = ""
-    var assetJsPath: String? = null
-    /** 适配器来源：0 = 拾光，1 = AI 仓库 */
-    var adapterSource: Int = 0
+    var campusImport: Boolean = false
 
     var canGoBack: Boolean = false
         private set
@@ -266,26 +262,21 @@ private class OhosWebHostController {
     /**
      * 原生底栏点了「执行导入」：选中的目标课表由 ArkTS 的弹窗给出。
      *
-     * 与 `WebViewScreen.executeImportWithTable` 同一套流程（脚本落盘 → 注入执行），
-     * 只是触发点在原生层。
+     * ArkUI selects the target schedule before executing the packaged script.
      */
     private fun executeImport(tableId: String) {
-        val path = assetJsPath
-        if (path == null) {
-            showToast(com.haooz.chedule.i18n.SchedStr.noImportScript(), longDuration = true)
-            return
-        }
-        core.setImportTableId(tableId)
+        if (!campusImport) return
         scope.launch {
-            val scriptFile = ScriptRepository(ScriptRepository.getRepoUrl())
-                .ensureScript(resourceFolder, path, adapterSource)
-            if (scriptFile == null) {
-                showToast(com.haooz.chedule.i18n.SchedStr.scriptDownloadFailed(path), longDuration = true)
+            val script = try {
+                CampusEduImport.readScript()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                showToast(com.haooz.chedule.i18n.SchedStr.noImportScript(), longDuration = true)
                 return@launch
             }
-            val js = "window.currentTableId = ${JsonPrimitive(tableId)};\n${scriptFile.readText()}"
-            evaluateJavascript(js)
-            showToast(com.haooz.chedule.i18n.SchedStr.runningImportScript())
+            core.setImportTableId(tableId)
+            evaluateJavascript(script)
         }
     }
 

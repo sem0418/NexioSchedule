@@ -12,9 +12,6 @@ import com.haooz.chedule.data.ScheduleAppearance
 import com.haooz.chedule.data.WallpaperStore
 import com.haooz.chedule.data.appearance.AppearanceStore
 import com.haooz.chedule.data.holiday.HolidayManager
-import com.haooz.chedule.data.mcp.CloudMcpBridge
-import com.haooz.chedule.data.mcp.McpServiceBridge
-import com.haooz.chedule.data.mcp.McpServicePrefs
 import com.haooz.chedule.data.platform.AgendaCalendarBridge
 import com.haooz.chedule.data.platform.AppFiles
 import com.haooz.chedule.data.platform.AppInfo
@@ -30,8 +27,6 @@ import com.haooz.chedule.data.storage.CourseStorage
 import com.haooz.chedule.data.util.ignoreFailure
 import com.haooz.chedule.i18n.AppLanguage
 import com.haooz.chedule.i18n.LanguageStore
-import com.haooz.chedule.mcp.AndroidCloudMcpController
-import com.haooz.chedule.mcp.McpForegroundService
 import com.haooz.chedule.platform.AndroidScheduleEffects
 import com.haooz.chedule.reminder.CourseReminderHelper
 import com.haooz.chedule.shizuku.ShizukuManager
@@ -63,7 +58,7 @@ class NexioApplication : Application() {
 
         // 必须早于任何窗口 / RenderThread 创建，确保清理发生在 HWUI 读取磁盘缓存之前。
         clearHwuiShaderCacheOnAppUpdate()
-        // 稳定设备标识要先于统计 / AI / 反馈调用接线（依赖 ContentResolver）。
+        // 稳定设备标识要先于统计 / 反馈调用接线（依赖 ContentResolver）。
         initDeviceIdentity(this)
         initStorage()
         // 后台冷启动（闹钟、开机广播）不经过 Activity，需要在此提前接上。
@@ -82,7 +77,6 @@ class NexioApplication : Application() {
         cleanupTransientFiles()
         initWearableSync()
         armReminderAndWidgetChain()
-        initMcp()
         installAgendaCalendarBridge()
         enableWebViewRemoteDebugging()
     }
@@ -113,7 +107,7 @@ class NexioApplication : Application() {
             }.getOrNull() ?: "unknown",
         )
 
-        // :core 通过接口读文件；readAsset 供内置学校索引的首启引导使用，读取失败由 SchoolRepository 记录并跳过。
+        // :core 通过接口读文件和内置资源。
         AppFiles.init(
             root = FileAppFile(filesDir),
             readAsset = { name -> assets.open(name).use { it.readBytes() } },
@@ -176,19 +170,6 @@ class NexioApplication : Application() {
             },
             isRecording = { CrashLogHelper.isRecording },
         )
-    }
-
-    private fun initMcp() {
-        // 云端 MCP 为可选扩展：配置仅本机加密保存，未启用时不发起网络请求。
-        CloudMcpBridge.controller = AndroidCloudMcpController(this)
-
-        // 本地 MCP 服务只监听 127.0.0.1，供手机上的 AI 助手读取课表。
-        McpServiceBridge.supported = true
-        McpServiceBridge.start = { McpForegroundService.start(this) }
-        McpServiceBridge.stop = { McpForegroundService.stop(this) }
-        if (McpServicePrefs.isEnabled()) {
-            McpForegroundService.start(this)
-        }
     }
 
     /** 覆盖安装后的首次启动清理 HWUI 着色器 / 管线缓存，并在磁盘无有效缓存时标记首启预热。 */

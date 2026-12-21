@@ -1,6 +1,5 @@
 package com.haooz.chedule.ui.activities
 
-import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
@@ -46,14 +45,12 @@ import com.haooz.chedule.data.platform.showToast
 import com.haooz.chedule.data.storage.AppStorage
 import com.haooz.chedule.data.util.ignoreFailure
 import com.haooz.chedule.i18n.AndroidMiscStr
-import com.haooz.chedule.i18n.ImportStr
 import com.haooz.chedule.reminder.ClassDndHelper
 import com.haooz.chedule.reminder.CourseReminderHelper
 import com.haooz.chedule.reminder.IslandNotificationHelper
 import com.haooz.chedule.ui.activities.main.CourseScheduleApp
 import com.haooz.chedule.ui.activities.main.bitmapRecycler
 import com.haooz.chedule.ui.activities.today.TodayAssistantCard
-import com.haooz.chedule.ui.components.SharedFileIntent
 import com.haooz.chedule.ui.activities.setting.LocalTabletSettingsPaneRouteContent
 import com.haooz.chedule.ui.navigation.AppNavHost
 import com.haooz.chedule.ui.navigation.AppRoute
@@ -96,15 +93,6 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-
-    var shareIntentUri: Uri? = null
-        private set
-    var shareIntentAction: String? = null
-        private set
-
-    // Compose State 跟踪 intent，变化时触发重组
-    var shareIntentVersion by mutableIntStateOf(0)
-        private set
 
     var isInFreeformWindow by mutableStateOf(false)
         private set
@@ -149,11 +137,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    fun clearShareIntent() {
-        shareIntentUri = null
-        shareIntentAction = null
-    }
-
     private fun updateFreeformWindowState() {
         isInFreeformWindow = isInMultiWindowMode
     }
@@ -190,7 +173,6 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         applyThemeAwareSystemBars()
-        extractIntentData(intent)
         updateFreeformWindowState()
         handleReminderSettingsIntent(intent)
 
@@ -301,12 +283,10 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         refreshWidgetsIfLaunchedFromWidget(intent)
-        extractIntentData(intent)
         handleReminderSettingsIntent(intent)
         intent.getIntExtra(EXTRA_MAIN_TAB, -1).takeIf { it in 0..2 }?.let {
             com.haooz.chedule.ui.components.TabletNavSideState.pendingMainTab = it
         }
-        shareIntentVersion++
     }
 
     /** 小部件任意位置点击 = 打开应用 + 刷新全部小部件 */
@@ -335,23 +315,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    @SuppressLint("NewApi")
-    private fun extractIntentData(intent: Intent?) {
-        when (intent?.action) {
-            Intent.ACTION_VIEW -> {
-                shareIntentUri = intent.data
-                shareIntentAction = Intent.ACTION_VIEW
-            }
 
-            Intent.ACTION_SEND -> {
-                shareIntentUri = intent.getParcelableExtra(
-                    Intent.EXTRA_STREAM,
-                    Uri::class.java
-                )
-                shareIntentAction = Intent.ACTION_SEND
-            }
-        }
-    }
 }
 
 /**
@@ -543,22 +507,6 @@ fun AndroidCourseScheduleApp(privacyConsented: Boolean) {
             // 只在额外拷贝了就回收；source 归共享层
             if (bitmap !== source && !bitmap.isRecycled) bitmap.recycle()
         },
-        onReadSharedFileText = { uriString ->
-            try {
-                activity?.contentResolver
-                    ?.openInputStream(Uri.parse(uriString))
-                    ?.bufferedReader()?.use { it.readText() }
-            } catch (e: Exception) {
-                showToast(ImportStr.importFailedReason(e.message))
-                null
-            }
-        },
-        sharedFileIntent = activity?.let { act ->
-            act.shareIntentUri?.let { uri ->
-                SharedFileIntent(uri.toString(), act.shareIntentVersion)
-            }
-        },
-        onShareIntentConsumed = { activity?.clearShareIntent() },
         settingsPane = { args ->
             AndroidSettingsPane(args)
         },
