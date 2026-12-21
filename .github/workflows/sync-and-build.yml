@@ -1,0 +1,141 @@
+name: Sync and build Android
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ['.github/workflows/sync-and-build.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: campus-android
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync campus with upstream
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      revision: ${{ steps.sync.outputs.revision }}
+      build: ${{ steps.sync.outputs.build }}
+    steps:
+      - name: Check out campus
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: campus
+          fetch-depth: 0
+
+      - name: Merge upstream source
+        id: sync
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRIGGER: ${{ github.event_name }}
+        run: |
+          git fetch --no-tags https://github.com/HaoZai000/NexioSchedule.git refs/heads/master
+          upstream_commit=$(git rev-parse FETCH_HEAD)
+
+          if ! git merge-base --is-ancestor "$upstream_commit" HEAD; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            if ! git merge --no-commit --no-ff "$upstream_commit"; then
+              git rev-parse --verify --quiet MERGE_HEAD >/dev/null || exit 1
+            fi
+
+            # Workflow files require separate write permissions on GitHub.
+            git restore --source=HEAD --staged --worktree -- .github/workflows
+            conflicts=$(git diff --name-only --diff-filter=U)
+            if [[ -n "$conflicts" ]]; then
+              printf '%s\n' "$conflicts"
+              echo '::error::Resolve the source conflicts on campus before syncing again.'
+              exit 1
+            fi
+
+            git commit -m "Merge upstream $upstream_commit"
+            git push origin HEAD:refs/heads/campus
+          fi
+
+          revision=$(git rev-parse HEAD)
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+
+          if [[ "$TRIGGER" == schedule ]]; then
+            existing=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/artifacts" \
+              -f "name=NexioSchedule-android-$revision" \
+              --jq '[.artifacts[] | select(.expired == false)] | length')
+            if [[ "$existing" != 0 ]]; then
+              echo "A current APK already exists for $revision."
+              echo 'build=false' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo 'build=true' >> "$GITHUB_OUTPUT"
+
+  android:
+    name: Build campus Android APK
+    needs: sync
+    if: needs.sync.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out the synchronized commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.sync.outputs.revision }}
+          persist-credentials: false
+
+      - name: Read the project's JDK version
+        id: jdk
+        shell: bash
+        run: |
+          version=$(sed -n 's/^toolchainVersion=\([0-9][0-9]*\)$/\1/p' gradle/gradle-daemon-jvm.properties)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: ${{ steps.jdk.outputs.version }}
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+
+      - name: Install the Rust Android toolchain
+        shell: bash
+        run: |
+          rustup target add aarch64-linux-android
+          cargo install cargo-ndk --version 4.1.2 --locked
+
+      - name: Assemble the Android debug APK
+        shell: bash
+        run: ./gradlew --no-daemon --stacktrace :androidApp:assembleDebug
+
+      - name: Verify and name the APK
+        shell: bash
+        run: |
+          shopt -s nullglob
+          apk_files=(androidApp/build/outputs/apk/debug/*.apk)
+          test "${#apk_files[@]}" -eq 1
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          test -x "$apksigner"
+          "$apksigner" verify --verbose "${apk_files[0]}"
+          cp "${apk_files[0]}" "$RUNNER_TEMP/NexioSchedule-standard-debug.apk"
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: NexioSchedule-android-${{ needs.sync.outputs.revision }}
+          path: ${{ runner.temp }}/NexioSchedule-standard-debug.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+          overwrite: true
