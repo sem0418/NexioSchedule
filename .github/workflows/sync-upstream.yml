@@ -1,0 +1,54 @@
+name: Sync upstream
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: campus-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync campus with upstream
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out campus
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: campus
+          fetch-depth: 0
+
+      - name: Merge upstream source
+        shell: bash
+        run: |
+          git fetch --no-tags https://github.com/HaoZai000/NexioSchedule.git refs/heads/master
+          upstream_commit=$(git rev-parse FETCH_HEAD)
+
+          if ! git merge-base --is-ancestor "$upstream_commit" HEAD; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            if ! git merge --no-commit --no-ff "$upstream_commit"; then
+              git rev-parse --verify --quiet MERGE_HEAD >/dev/null || exit 1
+            fi
+
+            # Workflow files require separate write permissions on GitHub.
+            git restore --source=HEAD --staged --worktree -- .github/workflows
+            conflicts=$(git diff --name-only --diff-filter=U)
+            if [[ -n "$conflicts" ]]; then
+              printf '%s\n' "$conflicts"
+              echo '::error::Resolve the source conflicts on campus before syncing again.'
+              exit 1
+            fi
+
+            git commit -m "Merge upstream $upstream_commit"
+            git push origin HEAD:refs/heads/campus
+          else
+            echo "Campus already contains upstream commit $upstream_commit."
+          fi
