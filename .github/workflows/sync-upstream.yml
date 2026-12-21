@@ -1,0 +1,58 @@
+name: Sync upstream
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream-master
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/campus'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the tracking branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - name: Sync HaoZai000/NexioSchedule master
+        shell: bash
+        run: |
+          git fetch --no-tags https://github.com/HaoZai000/NexioSchedule.git refs/heads/master
+          upstream_commit=$(git rev-parse FETCH_HEAD)
+
+          if git merge-base --is-ancestor "$upstream_commit" HEAD; then
+            echo "The tracking branch already contains $upstream_commit."
+            exit 0
+          fi
+
+          if git merge-base --is-ancestor HEAD "$upstream_commit" &&
+             git diff --quiet HEAD "$upstream_commit" -- .github/workflows; then
+            git push origin "$upstream_commit:refs/heads/master"
+            exit 0
+          fi
+
+          # The Actions token cannot introduce changes to workflow files.
+          # Keep the current workflows and merge the upstream source tree.
+          source_paths=(. ':(top,exclude).github/workflows')
+          common_commit=$(git merge-base HEAD "$upstream_commit")
+          if ! git diff --quiet "$common_commit" HEAD -- "${source_paths[@]}"; then
+            echo '::error::The tracking branch contains local source changes. Merge upstream before retrying.'
+            exit 1
+          fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git merge --no-commit --no-ff --strategy=ours "$upstream_commit"
+          git restore --source="$upstream_commit" --staged --worktree -- "${source_paths[@]}"
+          git commit -m "Sync upstream ${upstream_commit:0:12}"
+          git push origin HEAD:refs/heads/master
