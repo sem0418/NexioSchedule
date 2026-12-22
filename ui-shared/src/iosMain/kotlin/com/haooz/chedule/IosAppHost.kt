@@ -677,7 +677,6 @@ internal fun AppRoute.nativeDocumentTitle(): String? = when (this) {
     // 网页导入页与选择页同级：必须是原生文档（走 Compose 栈会被原生文档挡住）
     AppRoute.WebImport -> ChromeStr.educationalImport()
     // 获取 Cookie 页自带顶栏与返回，走 Compose 栈即可
-    AppRoute.CampusCookieCapture -> null
 
     AppRoute.CourseManage -> SwitchStr.courseManage()
     AppRoute.Weather -> WeatherStr.title()

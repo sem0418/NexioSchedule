@@ -19,7 +19,7 @@
 
 依赖单向：`androidApp / desktopApp / iosApp / ohos → ui-shared → core`，没有任何反向边。**宿主只做装配**，页面在 `ui-shared`，数据在 `core`。
 
-包结构：`core` 按 `data/{ai,appearance,backup,campus,holiday,mcp,model,platform,repo,school,storage,util}` 分；`ui-shared` 按 `ui/{activities,ai,basic,components,data,effects,glass,navigation,screens,theme,utils,web}` + `viewmodel/` + `i18n/` + `weather/` 分。
+包结构：`core` 按 `data/{ai,appearance,backup,holiday,mcp,model,platform,repo,school,storage,util}` 分；`ui-shared` 按 `ui/{activities,ai,basic,components,data,effects,glass,navigation,screens,theme,utils,web}` + `viewmodel/` + `i18n/` + `weather/` 分。
 
 ## 2. 依赖与版本
 
@@ -169,10 +169,6 @@ AI 信封加密只有两套实现：iOS / 鸿蒙走 Rust（`native/nexio-native/
 `pickCardRepresentative` 决定同一格折叠时露哪一张（**必须是这摞的顶层**，否则课表里看到的那张和摊开后
 最前面那张是两门课，形变动画也会从用户没见过的卡上飞出去）。视图只查表，不许再写 `compareBy(...)`。
 按时间顺序排的（今日页列表、并排列几何）是另一回事，可以自己排。
-
-### 4.10 验证码模型原语
-
-验证码模型由功能包 `captcha_models` 声明、客户端通用执行：`CampusCaptcha.kt` 解析 `linear_char` / `cnn_char`，`CnnCaptchaRecognizer.kt` 执行通用层（`conv` / `maxpool` / `avgpool` / `global_pool` / `dropout` / `flatten` / `dense`，激活 `linear` / `relu` / `leaky_relu` / `sigmoid` / `tanh`，`split_slots`），`CaptchaPreprocess.kt` 执行通用预处理（`invert` / `auto_contrast` / `threshold`）；权重支持 `weights_dtype`: `float32` / `float16`；`captcha()` 接受图片字节或 Base64/data URI。新增识别能力只扩展通用算子或预处理参数，不写学校专属分支；平台图像解码收在 `Platform.kt` 的 `decodePlatformImage`。
 
 ### 4.11 浮层与弹层：可见性、返回手势、采样源
 

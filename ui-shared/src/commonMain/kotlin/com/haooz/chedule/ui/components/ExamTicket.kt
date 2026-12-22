@@ -25,7 +25,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.haooz.chedule.i18n.CampusStr
+import com.haooz.chedule.i18n.AgendaStr
 
 internal val CompactExamTicketHeight = 14.dp
 
@@ -62,7 +62,7 @@ internal fun ExamTicket(tint: Color, modifier: Modifier = Modifier, compact: Boo
         contentAlignment = Alignment.Center,
     ) {
         BasicText(
-            text = CampusStr.examLabel(),
+            text = AgendaStr.examLabel(),
             style = TextStyle(color = Color.White, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp),
             autoSize = textSize,
             maxLines = 1,

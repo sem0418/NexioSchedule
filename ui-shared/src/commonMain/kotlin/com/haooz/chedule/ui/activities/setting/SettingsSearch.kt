@@ -53,6 +53,7 @@ import com.haooz.softglass.backdrop.GlassBackdrop
 import com.haooz.nexioui.card.Card
 import com.haooz.nexioui.searchbar.InputField
 import com.haooz.nexioui.searchbar.SearchBar
+import com.haooz.nexioui.icon.extended.Link
 import com.haooz.nexioui.icon.extended.Search
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.extended.Close
@@ -156,6 +157,7 @@ internal enum class SettingsSearchGroup(val label: L10n) {
     Personalization(SettingsStr.appPreferences),
     ImportExport(SettingsStr.importExport),
     Backup(SettingsStr.scheduleBackup),
+    School(SettingsStr.schoolLinks),
     Update(SettingsStr.updateSettings),
     About(SettingsStr.aboutApp),
 }
@@ -166,13 +168,15 @@ internal enum class SettingsSearchGroup(val label: L10n) {
  * @param ancestors 面包屑上级：分组名 +（可选的）页内小节名。
  * @param summary 只参与关键词匹配、不在结果行里显示；可拼上同义说法当别名。
  * @param route 命中后打开的设置页。
+ * @param externalUrl 由系统浏览器打开的网址。
  */
 internal data class SettingsSearchEntry(
     val group: SettingsSearchGroup,
     val title: String,
     val summary: String?,
     val ancestors: List<String>,
-    val route: AppRoute,
+    val route: AppRoute? = null,
+    val externalUrl: String? = null,
 ) {
     /** 副标题：完整面包屑（含本项标题），如「蓝牙/高级设置/蓝牙设备黑名单」。 */
     val breadcrumb: String get() = (ancestors + title).joinToString("/")
@@ -387,12 +391,6 @@ internal fun settingsSearchIndex(
     val dataSourceSection = PreferenceStr.dataSources()
     add(
         entry(
-            personalization, PreferenceStr.campusRepoSource(), AppRoute.PreferenceSettings,
-            summary = PreferenceStr.campusRepoSourceSummary(), section = dataSourceSection,
-        )
-    )
-    add(
-        entry(
             personalization, PreferenceStr.weatherDataSource(), AppRoute.PreferenceSettings,
             section = dataSourceSection,
         )
@@ -479,6 +477,20 @@ internal fun settingsSearchIndex(
             section = BackupStr.otherOperations(),
         )
     )
+
+    val school = SettingsSearchGroup.School
+    for ((title, url) in listOf(
+        SettingsStr.schoolWebsite() to SCHOOL_WEBSITE_URL,
+        SettingsStr.academicPortal() to ACADEMIC_PORTAL_LOGIN_URL,
+    )) {
+        add(SettingsSearchEntry(
+            group = school,
+            title = title,
+            summary = url,
+            ancestors = listOf(school.label()),
+            externalUrl = url,
+        ))
+    }
 
     // ── 更新 ──
     // iOS / 鸿蒙宿主不渲染更新入口（走 App Store / 应用商店自更新），整组不进索引
@@ -722,6 +734,7 @@ private fun SettingsSearchGroupIcon(group: SettingsSearchGroup) {
         SettingsSearchGroup.Personalization -> PersonalizationIcon()
         SettingsSearchGroup.ImportExport -> ImportExportIcon()
         SettingsSearchGroup.Backup -> LocalBackupIcon()
+        SettingsSearchGroup.School -> VectorEntryIcon(NexioIcons.Link, SettingsAccents.Blue)
         SettingsSearchGroup.Update -> UpdateSettingsIcon()
         SettingsSearchGroup.About -> AboutAppIcon()
     }

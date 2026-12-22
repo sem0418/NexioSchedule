@@ -61,7 +61,6 @@ import com.haooz.chedule.ui.navigation.ScheduleSettingsRoute
 import com.haooz.chedule.ui.navigation.SettingsRoute
 import com.haooz.chedule.ui.navigation.UpdatePreferencesRoute
 import com.haooz.chedule.ui.navigation.UpdateSettingsRoute
-import com.haooz.chedule.ui.navigation.CampusCookieCaptureRoute
 import com.haooz.chedule.ui.navigation.WebImportRoute
 import com.haooz.chedule.ui.navigation.WidgetIntroRoute
 import com.haooz.chedule.ui.screens.WeatherBootstrapIos
@@ -223,8 +222,7 @@ internal fun NexioIosMain(host: IosAppHost) {
                     },
                     // 节假日数据变更 → 重排提醒
                     onHolidayDataChanged = onHolidayDataChanged,
-                    webHostFactory = { config, events -> rememberIosWebHost(config, events) },
-                    scheduleFileController = fileController,
+                    supportsWebImport = true,
                     // 相册选壁纸：PHPicker→UIImage（系统已按 EXIF 校正）→降采样到屏幕像素→skia 解码。
                     // 降采样必须在 iOS 侧完成，共享层直接原样用。
                     onPickWallpaperImage = { onPicked -> wallpaperPicker.pick(onPicked) },
@@ -379,12 +377,6 @@ internal fun NexioIosRouteContent(router: AppRouter, route: AppRoute) {
                 router = router,
                 webHostFactory = { config, events -> rememberIosWebHost(config, events) },
             )
-            AppRoute.CampusCookieCapture -> CampusCookieCaptureRoute(
-                router = router,
-                webHostFactory = { config, events -> rememberIosWebHost(config, events) },
-            )
-
-            // 同一套 WKWebView 宿主，脚本由模型现场写
         }
     }
 }

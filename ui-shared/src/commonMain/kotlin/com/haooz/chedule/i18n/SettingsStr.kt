@@ -60,6 +60,11 @@ object SettingsStr {
     val duplicateNameToast = L("该课表名称已存在", "This schedule name already exists", "該課表名稱已存在", "該課表名稱已存在", "この時間割名はすでに存在します")
     val createdToast = L("「%s」创建成功", "\"%s\" created successfully", "「%s」建立成功", "「%s」創建成功", "「%s」を作成しました")
 
+    // ---- 学校链接 ----
+    val schoolLinks = L("学校链接", "School Links", "學校連結", "學校連結", "学校リンク")
+    val schoolWebsite = L("学校官网", "School Website", "學校官網", "學校官網", "学校公式サイト")
+    val academicPortal = L("教务系统", "Academic Portal", "教務系統", "教務系統", "教務システム")
+
     // ---- 其他入口 ----
     val appPreferences = L("应用个性化", "Personalization", "應用個性化", "應用個性化", "アプリのパーソナライズ")
     val updateSettings = L("更新", "Update", "更新", "更新", "更新")

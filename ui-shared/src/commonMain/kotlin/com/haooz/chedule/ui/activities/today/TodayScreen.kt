@@ -93,7 +93,7 @@ import com.haooz.chedule.data.util.parseHourMinute
 import com.haooz.chedule.data.util.plusDays
 import com.haooz.chedule.data.util.todayLocalDate
 import com.haooz.chedule.i18n.AppLanguage
-import com.haooz.chedule.i18n.CampusStr
+import com.haooz.chedule.i18n.AgendaStr
 import com.haooz.chedule.i18n.ChromeStr
 import com.haooz.chedule.i18n.CommonStr
 import com.haooz.chedule.i18n.L10n
@@ -2044,7 +2044,7 @@ private fun QuoteCard(
     }
     // 仅有考试时不能提示「今天没课，可以休息」。
     val exams = LocalTodayExams.current
-    val quote = if (exams.isNotEmpty()) CampusStr.examsToday(exams.size) else pool[quoteIndex]()
+    val quote = if (exams.isNotEmpty()) AgendaStr.examsToday(exams.size) else pool[quoteIndex]()
 
     BlurCard(
         surfaceOpacity = surfaceOpacity,

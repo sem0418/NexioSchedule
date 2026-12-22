@@ -34,10 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import com.haooz.chedule.ui.activities.campus.CampusAutoUpdateHost
 import com.haooz.chedule.ui.glass.HwuiShaderWarmup
-import com.haooz.chedule.ui.web.LocalWebHostFactory
-import com.haooz.chedule.ui.web.WebHostFactory
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -49,14 +46,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.haooz.chedule.data.SwitchCardSnapshotStore
 import com.haooz.chedule.data.WallpaperStore
 import com.haooz.chedule.data.appearance.AppearanceConfig
 import com.haooz.chedule.data.appearance.CardRefractionLevel
-import com.haooz.chedule.data.backup.NoopScheduleFileController
-import com.haooz.chedule.data.backup.ScheduleFileController
 import com.haooz.chedule.data.holiday.HolidayManager
 import com.haooz.chedule.data.model.TeachingWeekReorganization
 import com.haooz.chedule.data.platform.UpdateController
@@ -77,7 +71,6 @@ import com.haooz.chedule.ui.utils.AppMaterialSettings
 import com.haooz.chedule.ui.utils.FeatureLog
 import com.haooz.chedule.ui.utils.LocalHostNavigation
 import com.haooz.chedule.ui.utils.LocalNativeBottomBarHost
-import com.haooz.chedule.ui.utils.LocalNativeTopBarHost
 import com.haooz.chedule.ui.utils.ShiftModeRequest
 import com.haooz.chedule.ui.utils.isAppDarkTheme
 import com.haooz.chedule.ui.utils.rememberAppSettingDark
@@ -151,9 +144,7 @@ fun CourseScheduleApp(
     todayAssistantCard: (@Composable (TodayAssistantCardData) -> Unit)? = null,
     updateController: UpdateController? = null,
     showUpdateSettings: Boolean = true,
-    webHostFactory: WebHostFactory? = null,
-    /** 选择本地 JSON 文件的能力（校园「调试功能包」用）；默认空实现点了无反应。 */
-    scheduleFileController: ScheduleFileController = NoopScheduleFileController,
+    supportsWebImport: Boolean = false,
 ) {
     // 语言偏好只在根组合恢复一次，AppLanguage.set 自行落盘
     remember { AppLanguage.init(LanguageStore.load()) }
@@ -373,12 +364,8 @@ fun CourseScheduleApp(
         }
 
         // ── 6. 副作用：主题、系统栏与尺寸 ──
-        val campusActive = campusPull.phase != CampusPhase.Home
-        val statusDark = when {
-            !campusActive && !isShiftMode && selectedTab == 1 && wallpaperBitmap != null -> true
-            !campusActive -> effectiveIsDark
-            else -> appSettingDark
-        }
+        val wallpaperSchedule = !isShiftMode && selectedTab == 1 && wallpaperBitmap != null
+        val statusDark = wallpaperSchedule || effectiveIsDark
         val navDark = appSettingDark
         LaunchedEffect(statusDark, navDark, showOnboarding) {
             // 引导层锁浅色主题，系统栏图标也锁深色，否则白底栏上会浮出白图标。
@@ -693,7 +680,7 @@ fun CourseScheduleApp(
                 host.tabCount = if (isShiftMode) 2 else 3
                 host.shiftMode = isShiftMode
                 // UIKit 的栏在 Compose 之上，不能跟着主页图层下移。
-                host.showsNativeTabBar = nativeBottomBar && !showOnboarding && !campusActive && expandedCardRequest == null
+                host.showsNativeTabBar = nativeBottomBar && !showOnboarding && expandedCardRequest == null
                 host.isTabletLayout = isTablet
                 host.isDark = statusDark
                 // Swift 侧读这些值自行施加同一套开洞变换
@@ -707,7 +694,7 @@ fun CourseScheduleApp(
                         switchPendingReverse || (showSwitchSchedule && switchExiting)
                 host.showsNativeHeader = nativeBottomBar && !isTablet && !isWindowCutoutActive &&
                         !showCustomizePage && (!showSwitchSchedule || switchExiting) &&
-                        !showOnboarding && !campusActive
+                        !showOnboarding
                 // 外观页不清空原生顶栏：宿主按 cutoutScale 施加同一变换，右上角菜单同步移动缩小
                 host.keepsNativeHeaderDuringCutout = nativeBottomBar && !isTablet &&
                         (showCustomizePage || isWindowCutoutActive)
@@ -722,17 +709,9 @@ fun CourseScheduleApp(
 
         // 宿主底栏绘制在 Compose 之外，无法覆盖，只能整条收起
         val nativeBottomBarHost = LocalNativeBottomBarHost.current
-        val bottomBarSuppressed = campusActive || showCustomizePage || showSwitchSchedule ||
+        val bottomBarSuppressed = showCustomizePage || showSwitchSchedule ||
                 isWindowCutoutActive || expandedCardRequest != null
         SideEffect { nativeBottomBarHost?.suppressed = bottomBarSuppressed }
-        val nativeTopBarHost = LocalNativeTopBarHost.current
-        if (campusActive && nativeTopBarHost != null) {
-            DisposableEffect(nativeTopBarHost) {
-                val previous = nativeTopBarHost.suppressed
-                nativeTopBarHost.suppressed = true
-                onDispose { nativeTopBarHost.suppressed = previous }
-            }
-        }
 
         // 原生 chrome 纵向位移回调引用固定，避免每帧新建让宿主比对失败
         pushCutoutChromeOffset = remember(hostNavigation) {
@@ -926,13 +905,11 @@ fun CourseScheduleApp(
                     modifier = Modifier
                         .fillMaxSize()
                         .then(preload)
-                        .then(if (campusPull.showingCampus) Modifier.clearAndSetSemantics {} else Modifier)
                         // 放大阶段还需在固定的屏幕边界裁一次。
                         .then(if (activeEnterShape != null) Modifier.clip(activeEnterShape) else Modifier)
-                        .campusHomeMotion(campusPull, screenCornerRadius)
                         .graphicsLayer {
                             // 仅在不透明完成页下面预绘一帧，随后藏到用户点击「开始使用」。
-                            alpha = if (mainContentLoaded) mainEnterAlpha * campusPull.homeAlpha else 1f
+                            alpha = if (mainContentLoaded) mainEnterAlpha else 1f
                             scaleX = mainEnterScale
                             scaleY = mainEnterScale
                             // 弹簧缩到 1 以下时圆角随内容走，直接复用缩放层裁切。
@@ -940,9 +917,7 @@ fun CourseScheduleApp(
                                 shape = activeEnterShape
                                 clip = true
                             }
-                        }
-                        // 外壳底色随首页一起淡出，底下的实色返回区才不会被盖住。
-                        .then(if (campusPull.phase != CampusPhase.Home) Modifier.background(shellBackground) else Modifier),
+                        },
                 ) {
                     CompositionLocalProvider(
                         LocalMorphSourceExclusions provides morphSourceExclusions,
@@ -959,7 +934,7 @@ fun CourseScheduleApp(
                                 softGlassSurface = scheduleGlassSurface,
                             )
                         }
-                        // 浮层组与主界面、校园二级层各自独立注册表，互相不会把不可见的节点当成融球邻居。
+                        // 浮层和主界面分别注册，避免跨层的节点参与融合。
                         GlassMeltGroup(modifier = Modifier.fillMaxSize()) {
                             CourseScheduleAppOverlayLayers(
                                 state = state,
@@ -970,10 +945,6 @@ fun CourseScheduleApp(
                             )
                         }
                     }
-                }
-                CompositionLocalProvider(LocalWebHostFactory provides webHostFactory) {
-                    CampusPullLayer(campusPull, viewModel, scheduleFileController)
-                    CampusAutoUpdateHost(viewModel, resumeCount)
                 }
             }
 
@@ -995,7 +966,7 @@ fun CourseScheduleApp(
                         onboardingFinishing = false
                     },
                     onFinishStart = {
-                        if (webHostFactory != null && importPromptState == "new") {
+                        if (supportsWebImport && importPromptState == "new") {
                             saveImportPromptState(if (viewModel.courses.value.isEmpty()) "pending" else "handled")
                         }
                         // 和退场同一拍打开圆角，不等 LaunchedEffect
@@ -1005,7 +976,7 @@ fun CourseScheduleApp(
                     onReachedFinishPage = { mainContentReady = true },
                     mainContentLoaded = mainContentLoaded,
                 )
-            } else if (privacyConsented && webHostFactory != null && importPromptState == "pending") {
+            } else if (privacyConsented && supportsWebImport && importPromptState == "pending") {
                 FirstImportPrompt(
                     onImportNow = {
                         if (importPromptState == "pending") {
@@ -1018,8 +989,7 @@ fun CourseScheduleApp(
             }
         }
 
-        val hasWallpaper = campusPull.phase != CampusPhase.Campus && pageBehindHasWallpaper
-        SideEffect { GlassEnvironment.update(hasWallpaper = hasWallpaper) }
+        SideEffect { GlassEnvironment.update(hasWallpaper = pageBehindHasWallpaper) }
     }
 }
 

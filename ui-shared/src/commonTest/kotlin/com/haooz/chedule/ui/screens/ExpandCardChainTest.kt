@@ -3,7 +3,7 @@ package com.haooz.chedule.ui.screens
 import com.haooz.chedule.data.model.AgendaItem
 import com.haooz.chedule.data.model.Course
 import com.haooz.chedule.data.model.ExamInfo
-import com.haooz.chedule.i18n.CampusStr
+import com.haooz.chedule.i18n.AgendaStr
 import com.haooz.chedule.ui.activities.classschedule.toCardCourse
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -104,7 +104,7 @@ class ExpandCardChainTest {
         ).courses.single { it.id == exam.id }
 
         assertEquals(exam.title, detail.name)
-        assertEquals(CampusStr.examCardSeat("07"), detail.teacher)
+        assertEquals(AgendaStr.examCardSeat("07"), detail.teacher)
         assertEquals(exam.toCardCourse().name, detail.name)
         assertEquals("B203", detail.classroom)
         assertEquals("Math", exam.title)
