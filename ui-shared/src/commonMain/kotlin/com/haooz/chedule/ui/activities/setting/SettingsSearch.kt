@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haooz.chedule.data.platform.currentSdkLevel
+import com.haooz.chedule.data.platform.CAMPUS_UPDATE_REPOSITORY
 import com.haooz.chedule.i18n.AboutStr
 import com.haooz.chedule.i18n.BackupStr
 import com.haooz.chedule.i18n.ChromeStr
@@ -503,7 +504,7 @@ internal fun settingsSearchIndex(
         add(
             entry(
                 update, AboutStr.downloadSource(), AppRoute.UpdatePreferences,
-                summary = AboutStr.downloadSourceSummary(), section = ChromeStr.updatePreferencesTitle(),
+                summary = "GitHub · $CAMPUS_UPDATE_REPOSITORY", section = ChromeStr.updatePreferencesTitle(),
             )
         )
         add(

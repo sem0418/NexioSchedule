@@ -61,6 +61,7 @@ class NexioApplication : Application() {
         // 稳定设备标识要先于统计 / 反馈调用接线（依赖 ContentResolver）。
         initDeviceIdentity(this)
         initStorage()
+        UpdateChecker.migrateReleaseSource()
         // 后台冷启动（闹钟、开机广播）不经过 Activity，需要在此提前接上。
         ShizukuManager.init(this)
 
@@ -123,7 +124,8 @@ class NexioApplication : Application() {
             { pixels, width, height, levelCount, blurRadius ->
                 NativePixels.buildBackdropPyramid(pixels, width, height, levelCount, blurRadius)
             }
-        SoftGlassBackdropAccelerator.verify = BuildConfig.DEBUG
+        // 试装包同样走单次烘焙。逐像素核对会额外运行整套 Kotlin 金字塔。
+        SoftGlassBackdropAccelerator.verify = false
 
         // 壁纸测光直接采样位图内存，省去整图 toPixelMap 拷贝。
         WallpaperStore.lightnessSampler = { image ->

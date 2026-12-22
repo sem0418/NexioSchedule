@@ -49,6 +49,7 @@ import com.haooz.chedule.ui.components.topBarPageDrag
 import com.haooz.chedule.ui.components.LocalChromeStartInset
 import com.haooz.chedule.ui.components.tabletNavRailStartPadding
 import com.haooz.chedule.ui.theme.AppNexioTheme
+import com.haooz.chedule.ui.theme.ScheduleWallpaperChrome
 import com.haooz.chedule.ui.theme.rememberAppThemeColors
 import com.haooz.chedule.ui.utils.LocalForcedDarkTheme
 import com.haooz.chedule.ui.utils.LocalHostNavigation
@@ -343,6 +344,7 @@ private fun MenuIcon(icon: ImageVector) {
 @Composable
 internal fun PageLockedTopBarTheme(
     pageForcedDark: Boolean?,
+    wallpaperChrome: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val appDark = rememberAppSettingDark()
@@ -350,7 +352,7 @@ internal fun PageLockedTopBarTheme(
     val colors = rememberAppThemeColors(isDark = pageDark)
     AppNexioTheme(colors = colors) {
         CompositionLocalProvider(LocalForcedDarkTheme provides pageForcedDark) {
-            content()
+            ScheduleWallpaperChrome(wallpaperChrome, content)
         }
     }
 }

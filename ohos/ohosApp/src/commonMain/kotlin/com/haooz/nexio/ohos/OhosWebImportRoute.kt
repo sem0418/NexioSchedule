@@ -61,7 +61,7 @@ fun OhosWebImportRoute(router: AppRouter) {
 
     val host = rememberOhosWebHost(
         WebHostConfig(
-            importUrl = CampusEduImport.loginUrl,
+            importUrl = CampusEduImport.scheduleUrl,
             campusImport = true,
             isDesktopMode = isTabletWidth(),
             // 网页顶部让位由 ArkUI 按自绘顶栏高度算

@@ -67,6 +67,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
@@ -116,6 +117,7 @@ import com.haooz.chedule.ui.components.text.LocalTextMotionInstant
 import com.haooz.chedule.ui.components.text.material.Text
 import com.haooz.chedule.ui.screens.buildExpandCardChain
 import com.haooz.chedule.ui.screens.toExpandCourse
+import com.haooz.chedule.ui.theme.ScheduleWallpaperColors
 import com.haooz.chedule.ui.utils.AgendaDateIndex
 import com.haooz.chedule.ui.utils.AppMaterialSettings
 import com.haooz.chedule.ui.utils.LocalHostNavigation
@@ -821,7 +823,7 @@ fun MainScheduleScreen(
 
     // 顶栏与页面同层：翻周 / 切 tab 时跟着页面一起位移
     chrome?.let { c ->
-        PageLockedTopBarTheme(c.forcedDarkTheme) {
+        PageLockedTopBarTheme(c.forcedDarkTheme, wallpaperChrome = wallpaperBitmap != null) {
             Box(
                 Modifier.then(
                     if (glassLayersEnabled && topBarLayerWanted) {
@@ -835,6 +837,7 @@ fun MainScheduleScreen(
                 ScheduleTopBar(
                     visible = true,
                     mainTabSwipe = mainTabSwipe,
+                    hasWallpaper = wallpaperBitmap != null,
                     onMainTabSwipeEnd = onMainTabSwipeEnd,
                     scheduleViewMode = scheduleViewMode,
                     onScheduleViewModeChange = onScheduleViewModeChange,
@@ -1313,6 +1316,7 @@ private fun TimelineWeekPage(
         specialBlocks = config.specialBlocks,
         isTablet = config.isTablet,
         isCurrentWeekView = week == currentWeek,
+        hasWallpaper = config.hasWallpaper,
         style = TimelineCardStyle(
             isDark = config.isDark,
             softGlassSurface = config.softGlassSurface,
@@ -1614,6 +1618,7 @@ private fun WeekGridPage(
                             startTime = band.startTime,
                             endTime = band.endTime,
                             hasBlur = config.hasWallpaper,
+                            hasWallpaper = config.hasWallpaper,
                             isDark = config.isDark,
                             cardCornerRadius = config.cardCornerRadius,
                             cardAlpha = config.cardAlpha,
@@ -1784,6 +1789,7 @@ private fun WeekGridPage(
                     showBreakDividers = config.showBreakDividers,
                     currentSectionProvider = currentSectionProvider,
                     isTablet = config.isTablet,
+                    hasWallpaper = config.hasWallpaper,
                 )
 
                 dayRange.forEach { dayOfWeek ->
@@ -2051,64 +2057,35 @@ private fun WeekGridPage(
     }
 }
 
-/** 午/晚休分界带；玻璃与纯色两条路径共用同一几何。 */
 @Composable
 private fun BreakDivider(offsetY: Int, text: String, config: WeekPageConfig) {
-    val dividerCornerRadius = 10.dp
-    val dividerShape = remember { ContinuousRoundedRectangle(dividerCornerRadius) }
+    val dividerShape = remember { ContinuousRoundedRectangle(10.dp) }
     val dividerHorizontalPadding = if (config.isTablet) 24.dp else 4.dp
+    val colors = NexioTheme.colorScheme
     val baseColor = when {
-        config.hasWallpaper -> Color.Transparent
-        NexioTheme.isDynamicColor -> NexioTheme.colorScheme.surfaceContainerHigh
+        config.hasWallpaper -> ScheduleWallpaperColors.backing
+        NexioTheme.isDynamicColor -> colors.surfaceContainerHigh
         config.isDark -> Color(0xFF121212)
         else -> Color(0xFFF0F0F0)
     }
-    // 12% 锚定当前视觉；百分比映射到 0..1（仅作用于有壁纸的玻璃表面）
-    val surfaceAlphaAt12 = if (config.isDark) 0.64f else 0.50f
-    val progress = config.cardSurfaceAlpha.coerceIn(0f, 1f)
-    val surfaceAlpha = if (progress <= 0.12f) {
-        (progress / 0.12f) * surfaceAlphaAt12
-    } else {
-        surfaceAlphaAt12 + ((progress - 0.12f) / 0.88f) * (1f - surfaceAlphaAt12)
-    }
-    // 无壁纸底色保持实色，不随「卡片不透明度」变化
-    val surfaceColor = if (NexioTheme.isDynamicColor) {
-        NexioTheme.colorScheme.surfaceContainerHigh.copy(alpha = surfaceAlpha)
-    } else if (config.isDark) {
-        Color(0xFF323232).copy(alpha = surfaceAlpha)
-    } else {
-        Color.White.copy(alpha = surfaceAlpha)
-    }
-    val origin = remember { arrayOf(Offset.Zero) }
-    val glassModifier = rememberPanelGlassModifier(
-        softGlassSurface = config.softGlassSurface,
-        cornerRadius = dividerCornerRadius.value,
-        origin = { origin[0] },
-    )
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .offset(y = offsetY.dp)
             .height(24.dp)
-            .padding(vertical = 2.dp)
-            .padding(horizontal = dividerHorizontalPadding)
-            .onGloballyPositioned { origin[0] = it.positionInWindow() }
-            .background(baseColor, dividerShape)
-            .then(
-                if (config.hasWallpaper && glassModifier != null) {
-                    Modifier.then(glassModifier).background(surfaceColor, dividerShape)
-                } else if (config.hasWallpaper) {
-                    Modifier.background(surfaceColor, dividerShape)
-                } else {
-                    Modifier
-                }
-            ),
+            .padding(vertical = 2.dp, horizontal = dividerHorizontalPadding)
+            .background(baseColor, dividerShape),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
-            style = NexioTheme.textStyles.footnote2,
-            color = NexioTheme.colorScheme.onSurfaceVariantActions,
+            style = if (config.hasWallpaper) {
+                NexioTheme.textStyles.footnote2.copy(
+                    fontWeight = FontWeight.Medium,
+                    shadow = ScheduleWallpaperColors.textShadow,
+                )
+            } else NexioTheme.textStyles.footnote2,
+            color = if (config.hasWallpaper) ScheduleWallpaperColors.secondaryText else colors.onSurfaceVariantActions,
             textAlign = TextAlign.Center,
         )
     }
@@ -2497,10 +2474,10 @@ private fun WeekPagerHost(
             delay(120.milliseconds)
             if (state.isAnimating) return@collectLatest
             if (snapshot.settledPage != anchorPage) anchorPage = snapshot.settledPage
-            // 完全空闲后再扩到 2/3，给连续翻页留出预组合余量
+            // 普通浏览只预组合紧邻两周，拖拽跨周时才扩大预组合窗口。
             delay(130.milliseconds)
             if (!state.isAnimating) {
-                idleBeyond = if (snapshot.dwelling) 3 else 2
+                idleBeyond = if (snapshot.dwelling) 3 else 1
             }
         }
     }

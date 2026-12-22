@@ -74,12 +74,6 @@ fun UpdateDialog(
 
     fun updateChannel(): String = updatePrefs.getString("update_channel", "stable")
 
-    fun downloadSource(): String {
-        val channel = updateChannel()
-        return if (channel == "beta") "gitee"
-        else (updatePrefs.getString("download_source", "gitee"))
-    }
-
     LaunchedEffect(resumeCount) {
         val autoCheck = updatePrefs.getBoolean("auto_check_update", true)
         val updateReminder = updatePrefs.getBoolean("update_reminder", true)
@@ -91,13 +85,12 @@ fun UpdateDialog(
 
         if (lastCheckDate != today) {
             val channel = updateChannel()
-            val source = downloadSource()
             // 只有拿到确定结果才记录当日已检查；网络/解析失败不写日期，保留旧缓存值，
             // 留给下次启动或回到前台重试，避免一次冷启动抖动压住当天后续弹窗。
             var checkFailed = false
             val (hasUpdate, release) = withContext(ioDispatcher) {
                 try {
-                    updateController.checkForUpdate(source, channel)
+                    updateController.checkForUpdate("github", channel)
                 } catch (e: Exception) {
                     NexioLog.e("UpdateDialog", AboutStr.checkUpdateFailed(), e)
                     checkFailed = true

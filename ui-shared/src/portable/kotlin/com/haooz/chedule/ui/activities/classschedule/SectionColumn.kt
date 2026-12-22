@@ -1,5 +1,6 @@
 package com.haooz.chedule.ui.activities.classschedule
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,13 +8,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -22,12 +28,13 @@ import com.haooz.chedule.data.model.SpecialBlock
 import com.haooz.chedule.i18n.SchedStr
 import com.haooz.chedule.ui.components.text.LocalTextMotionInstant
 import com.haooz.chedule.ui.components.text.material.Text as Text
+import com.haooz.chedule.ui.theme.ScheduleWallpaperColors
 import com.haooz.chedule.ui.theme.scheduleAccentColor
 import com.haooz.nexioui.theme.NexioTheme
 
 /** 左侧时间列宽度。横带需要留出同样宽度才能与 [DayColumn] 逐列对齐。 */
 @Composable
-fun scheduleSectionColumnWidth(isTablet: Boolean): Dp = if (isTablet) 56.dp else 36.dp
+fun scheduleSectionColumnWidth(isTablet: Boolean): Dp = if (isTablet) 56.dp else 42.dp
 
 /**
  * 课表左侧节次时间列。
@@ -50,6 +57,7 @@ fun SectionColumn(
     currentSectionProvider: (() -> Int)? = null,
     isTablet: Boolean = false,
     modifier: Modifier = Modifier,
+    hasWallpaper: Boolean = false,
 ) {
     val currentSection = currentSectionProvider?.invoke() ?: -1
     val timePairs = remember(sectionTimes, totalSections) {
@@ -76,6 +84,18 @@ fun SectionColumn(
     }
 
     val sectionWidth = scheduleSectionColumnWidth(isTablet)
+    val baseFootnote = NexioTheme.textStyles.footnote2
+    val timeColor = if (hasWallpaper) ScheduleWallpaperColors.secondaryText else NexioTheme.colorScheme.onSurface
+    val labelShadow = if (hasWallpaper) ScheduleWallpaperColors.textShadow else null
+    val timeStyle = remember(baseFootnote, labelShadow) {
+        baseFootnote.copy(
+            fontFamily = FontFamily.Monospace,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+            lineHeight = 13.sp,
+            shadow = labelShadow,
+        )
+    }
 
     // 时间列是静态标签：整列关掉文字动效机器，省下 节次数×3 个动画循环
     CompositionLocalProvider(LocalTextMotionInstant provides true) {
@@ -83,15 +103,24 @@ fun SectionColumn(
             modifier = modifier
                 .width(sectionWidth)
                 .height(effectiveGrid.totalHeight.toInt().dp)
+                .then(
+                    if (hasWallpaper) Modifier.background(
+                        ScheduleWallpaperColors.backing,
+                        RoundedCornerShape(12.dp),
+                    ) else Modifier,
+                )
         ) {
             for (section in 1..totalSections) {
                 SectionItem(
                     section = section,
                     timePairs = timePairs,
+                    timeStyle = timeStyle,
+                    timeColor = timeColor,
                     grid = effectiveGrid,
                     cardHeightPerSection = cardHeightPerSection,
                     currentSection = currentSection,
                     sectionNames = sectionNames,
+                    hasWallpaper = hasWallpaper,
                 )
             }
             effectiveGrid.specialBands.forEach { band ->
@@ -101,11 +130,13 @@ fun SectionColumn(
                     top = band.top,
                     height = band.height,
                     sectionWidth = sectionWidth,
+                    timeStyle = timeStyle,
+                    timeColor = timeColor,
                 )
             }
             // 虚拟行：午休/晚休被课程压到时显示休段名与交集起止，越界行用 -/+ 占位
             effectiveGrid.virtualRows.forEach { row ->
-                VirtualRowLabel(row = row, sectionWidth = sectionWidth)
+                VirtualRowLabel(row = row, sectionWidth = sectionWidth, timeStyle = timeStyle, timeColor = timeColor)
             }
         }
     }
@@ -115,22 +146,26 @@ fun SectionColumn(
 private fun SectionItem(
     section: Int,
     timePairs: List<Pair<String, String>>,
+    timeStyle: TextStyle,
+    timeColor: Color,
     grid: SpecialGridLayout,
     cardHeightPerSection: Float,
     currentSection: Int,
     sectionNames: Map<Int, String>,
+    hasWallpaper: Boolean,
 ) {
     val [startTime, endTime] = timePairs[section - 1]
     val isCurrent = section == currentSection
-    val highlightColor = scheduleAccentColor()
-    val onSurfaceColor = NexioTheme.colorScheme.onSurface
-    val onSurfaceVariantColor = NexioTheme.colorScheme.onSurfaceVariantActions
+    val highlightColor = if (hasWallpaper) ScheduleWallpaperColors.highlight else scheduleAccentColor()
+    val onSurfaceColor = if (hasWallpaper) ScheduleWallpaperColors.text else NexioTheme.colorScheme.onSurface
     val baseBody2 = NexioTheme.textStyles.body2
-    val baseFootnote2 = NexioTheme.textStyles.footnote2
 
     val customName = sectionNames[section]
-    val sectionStyle = remember(isCurrent, baseBody2) {
-        baseBody2.copy(fontWeight = if (isCurrent) FontWeight.Medium else FontWeight.Normal)
+    val sectionStyle = remember(isCurrent, baseBody2, timeStyle.shadow) {
+        baseBody2.copy(
+            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.SemiBold,
+            shadow = timeStyle.shadow,
+        )
     }
     // 自定义名称用小号 Medium，避免超出列宽
     val nameStyle = if (customName != null) {
@@ -138,7 +173,6 @@ private fun SectionItem(
     } else {
         sectionStyle
     }
-    val timeStyle = remember(baseFootnote2) { baseFootnote2.copy(fontSize = 10.sp) }
 
     Column(
         modifier = Modifier
@@ -151,19 +185,23 @@ private fun SectionItem(
         Text(
             text = customName ?: section.toString(),
             style = nameStyle,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             color = if (isCurrent) highlightColor else onSurfaceColor,
             textAlign = TextAlign.Center,
         )
         Text(
             text = startTime,
             style = timeStyle,
-            color = if (isCurrent) highlightColor else onSurfaceVariantColor,
+            maxLines = 1,
+            color = timeColor,
             textAlign = TextAlign.Center,
         )
         Text(
             text = endTime,
             style = timeStyle,
-            color = if (isCurrent) highlightColor else onSurfaceVariantColor,
+            maxLines = 1,
+            color = timeColor,
             textAlign = TextAlign.Center,
         )
     }
@@ -176,10 +214,9 @@ private fun SpecialTimeLabel(
     top: Float,
     height: Float,
     sectionWidth: Dp,
+    timeStyle: TextStyle,
+    timeColor: Color,
 ) {
-    val baseFootnote2 = NexioTheme.textStyles.footnote2
-    val timeStyle = remember(baseFootnote2) { baseFootnote2.copy(fontSize = 10.sp) }
-    val timeColor = NexioTheme.colorScheme.onSurfaceVariantActions
     Box(
         modifier = Modifier
             .width(sectionWidth)
@@ -196,7 +233,12 @@ private fun SpecialTimeLabel(
 
 /** 虚拟行标签：名称（午休/晚休/-/+）+ 按交集算出的起止时间；样式对齐自定义节次名。 */
 @Composable
-private fun VirtualRowLabel(row: VirtualGridRow, sectionWidth: Dp) {
+private fun VirtualRowLabel(
+    row: VirtualGridRow,
+    sectionWidth: Dp,
+    timeStyle: TextStyle,
+    timeColor: Color,
+) {
     val name = when (row.kind) {
         VirtualRowKind.BEFORE -> "-"
         VirtualRowKind.AFTER -> "+"
@@ -204,13 +246,9 @@ private fun VirtualRowLabel(row: VirtualGridRow, sectionWidth: Dp) {
         VirtualRowKind.DINNER -> SchedStr.dinnerBreak()
     }
     val baseBody2 = NexioTheme.textStyles.body2
-    val baseFootnote2 = NexioTheme.textStyles.footnote2
-    val nameStyle = remember(baseBody2) {
-        baseBody2.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium)
+    val nameStyle = remember(baseBody2, timeStyle.shadow) {
+        baseBody2.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium, shadow = timeStyle.shadow)
     }
-    val timeStyle = remember(baseFootnote2) { baseFootnote2.copy(fontSize = 10.sp) }
-    val nameColor = NexioTheme.colorScheme.onSurface
-    val timeColor = NexioTheme.colorScheme.onSurfaceVariantActions
     Box(
         modifier = Modifier
             .width(sectionWidth)
@@ -219,7 +257,7 @@ private fun VirtualRowLabel(row: VirtualGridRow, sectionWidth: Dp) {
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(text = name, style = nameStyle, color = nameColor, textAlign = TextAlign.Center)
+            Text(text = name, style = nameStyle, color = timeColor, textAlign = TextAlign.Center)
             Text(
                 text = minuteText(row.startMinute),
                 style = timeStyle,

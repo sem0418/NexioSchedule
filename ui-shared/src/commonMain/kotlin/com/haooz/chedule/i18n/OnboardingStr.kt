@@ -39,6 +39,18 @@ object OnboardingStr {
     val basicTitle = L("基础设置", "Basic settings", "基礎設定", "基礎設定", "基本設定")
     val basicDesc = L("以下选项会作为应用的初始偏好，之后随时可以在设置里修改。", "The following options are your initial preferences. You can change them anytime in Settings.", "以下選項會作為應用程式的初始偏好，之後隨時可以在設定裡修改。", "以下選項會作為應用程式的初始偏好，之後隨時可以在設定裡修改。", "以下の項目はアプリの初期設定として使用されます。設定からいつでも変更できます。")
 
+    // ---- 首次导入 ----
+    val importPromptTitle = L("导入课表", "Import your timetable", "匯入課表", "匯入課表", "時間割を読み込む")
+    val importPromptSummary = L(
+        "从学校教务系统导入课程。稍后也可以从设置进入教务系统导入。",
+        "Import your classes from the school portal. You can also open Academic System Import later in Settings.",
+        "從學校教務系統匯入課程。稍後也可以從設定進入教務系統匯入。",
+        "從學校教務系統匯入課程。稍後亦可從設定進入教務系統匯入。",
+        "学校の学務システムから授業を読み込めます。設定から後で読み込むこともできます。",
+    )
+    val importNow = L("立即导入", "Import now", "立即匯入", "立即匯入", "今すぐ読み込む")
+    val importLater = L("稍后导入", "Import later", "稍後匯入", "稍後匯入", "後で読み込む")
+
     // ---- 完成页 ----
     // 完成页正文只有一句说明：标题位置留给与欢迎页同款的「Nexio课程表」字标，
     // 这条 title 只作为该步骤的语义标题，不参与渲染。

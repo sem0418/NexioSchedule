@@ -1,9 +1,13 @@
 package com.haooz.chedule.ui.theme
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import com.haooz.chedule.data.appearance.CardTextColor
@@ -11,7 +15,46 @@ import com.haooz.chedule.data.model.Course
 import com.haooz.chedule.data.util.hsvToRgb
 import com.haooz.chedule.data.util.rgbToHsv
 import com.materialkolor.hct.Hct
+import com.haooz.nexioui.theme.LocalNexioColorScheme
+import com.haooz.nexioui.theme.LocalNexioDark
+import com.haooz.nexioui.theme.LocalNexioDynamicColor
+import com.haooz.nexioui.theme.NexioDarkColorScheme
 import com.haooz.nexioui.theme.NexioTheme
+
+/** 壁纸上的课表文字与控件共用浅紫、暖白和暗紫衬底。 */
+internal object ScheduleWallpaperColors {
+    val text = Color(0xFFFAF0FF)
+    val secondaryText = Color(0xFFE9D8F8)
+    val highlight = Color(0xFFFFDFA4)
+    val backing = Color(0xCD251833)
+    val textShadow = Shadow(Color(0xD9140D1C), Offset(0f, 1.5f), 3f)
+    val headerScrim = Brush.verticalGradient(
+        0f to backing,
+        0.82f to backing,
+        0.94f to backing.copy(alpha = 0.69f),
+        1f to Color.Transparent,
+    )
+    val controls = NexioDarkColorScheme.copy(
+        background = Color(0xFF251833),
+        surface = Color(0xFF251833),
+        surfaceContainer = Color(0xFF30203D),
+        onBackground = text,
+        onSurface = text,
+        onSurfaceContainer = text,
+        onSurfaceVariantActions = secondaryText,
+        onSurfaceVariantSummary = secondaryText,
+    )
+}
+
+@Composable
+internal fun ScheduleWallpaperChrome(enabled: Boolean, content: @Composable () -> Unit) {
+    CompositionLocalProvider(
+        LocalNexioColorScheme provides if (enabled) ScheduleWallpaperColors.controls else NexioTheme.colorScheme,
+        LocalNexioDark provides (enabled || NexioTheme.isDark),
+        LocalNexioDynamicColor provides (!enabled && NexioTheme.isDynamicColor),
+        content = content,
+    )
+}
 
 @Immutable
 internal data class CourseColors(val tint: Color, val onTint: Color)

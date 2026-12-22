@@ -53,6 +53,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -72,6 +74,7 @@ import com.haooz.chedule.ui.components.rememberScheduleRevealReplay
 import com.haooz.chedule.ui.components.rememberScheduleRevealState
 import com.haooz.chedule.ui.components.scheduleRevealLayer
 import com.haooz.chedule.ui.components.text.material.Text
+import com.haooz.chedule.ui.theme.ScheduleWallpaperColors
 import com.haooz.chedule.ui.theme.scheduleAccentColor
 import com.haooz.chedule.ui.utils.CourseCardSource
 import com.haooz.chedule.ui.utils.cardLayerComparatorBy
@@ -607,6 +610,7 @@ internal fun TimelineWeekGrid(
     sectionTimes: Map<Int, String>,
     isTablet: Boolean,
     isCurrentWeekView: Boolean,
+    hasWallpaper: Boolean,
     style: TimelineCardStyle,
     contentTopPadding: Dp,
     contentBottomPadding: Dp,
@@ -744,6 +748,7 @@ internal fun TimelineWeekGrid(
                 isShowNowLine = isCurrentWeekView,
                 nowMinuteState = appMinuteClock.minute,
                 isDark = style.isDark,
+                wallpaperTicks = hasWallpaper,
                 glassBehindCards = glassBehindCards,
                 specialBands = {
                     specialBlocks.forEach { block ->
@@ -764,6 +769,7 @@ internal fun TimelineWeekGrid(
                                 startTime = block.startTime,
                                 endTime = block.endTime,
                                 hasBlur = style.softGlassSurface != null,
+                                hasWallpaper = hasWallpaper,
                                 isDark = style.isDark,
                                 cardCornerRadius = style.cardCornerRadius,
                                 cardAlpha = style.cardAlpha,
@@ -923,6 +929,7 @@ internal fun TimelineAxis(
     gridBackdrop: LayerBackdrop? = null,
     /** 特殊时间块横带层（只读）；盖在横线之上、课程卡之下。默认空。 */
     specialBands: @Composable () -> Unit = {},
+    wallpaperTicks: Boolean = false,
     /** 页级浮层（加号卡）：盖在所有列之上、当前时间线之下。默认空。 */
     overlay: @Composable BoxScope.() -> Unit = {},
     columns: @Composable RowScope.() -> Unit,
@@ -940,7 +947,19 @@ internal fun TimelineAxis(
     // 横线口径与周视图网格线一致（深色比亮色略白一档）；时间轴视图时间列右缘另留略深 rail 作唯一主轴，两处口径独立。
     val hourLineColor = NexioTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.09f else 0.05f)
     val railColor = NexioTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.16f else 0.12f)
-    val tickColor = NexioTheme.colorScheme.onSurfaceVariantActions
+    val tickColor = if (wallpaperTicks) {
+        ScheduleWallpaperColors.secondaryText
+    } else {
+        NexioTheme.colorScheme.onSurfaceVariantActions
+    }
+    val tickBacking = if (wallpaperTicks) Modifier.background(ScheduleWallpaperColors.backing) else Modifier
+    val tickStyle = if (wallpaperTicks) {
+        NexioTheme.textStyles.footnote2.copy(
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Medium,
+            shadow = ScheduleWallpaperColors.textShadow,
+        )
+    } else NexioTheme.textStyles.footnote2
     val sectionWidthPx = with(density) { sectionColumnWidth.toPx() }
     val gapPx = with(density) { 2.dp.toPx() }
     val hairlinePx = with(density) { 1.dp.toPx() }.coerceAtLeast(1f)
@@ -1006,7 +1025,7 @@ internal fun TimelineAxis(
         // 特殊时间块横带：整段按时间定位，与课程卡同一尺度
         specialBands()
         Row(modifier = Modifier.fillMaxWidth().height(gridHeight)) {
-            Box(modifier = Modifier.width(sectionColumnWidth).fillMaxHeight()) {
+            Box(modifier = Modifier.width(sectionColumnWidth).fillMaxHeight().then(tickBacking)) {
                 var hour = layout.windowStart / 60
                 while (hour <= layout.windowEnd / 60) {
                     val y = MinuteHeight * ((hour * 60 - layout.windowStart).toFloat())
@@ -1014,6 +1033,7 @@ internal fun TimelineAxis(
                         Text(
                             text = minuteText(hour * 60),
                             fontSize = 11.sp,
+                            style = tickStyle,
                             color = tickColor,
                             maxLines = 1,
                             textAlign = TextAlign.End,

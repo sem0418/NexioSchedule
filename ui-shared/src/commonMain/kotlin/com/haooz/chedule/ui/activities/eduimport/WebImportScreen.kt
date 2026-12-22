@@ -138,7 +138,7 @@ fun WebImportScreen(
         Box(modifier = Modifier.fillMaxSize()) {
             WebViewScreen(
                 schoolName = webPageTitle,
-                importUrl = CampusEduImport.loginUrl,
+                importUrl = CampusEduImport.scheduleUrl,
                 campusImport = true,
                 dockSubtitle = SchedStr.campusImportSubtitle(),
                 webContentBackdrop = webContentBackdrop,

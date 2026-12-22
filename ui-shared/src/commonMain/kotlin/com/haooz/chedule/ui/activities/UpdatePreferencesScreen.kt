@@ -23,7 +23,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
+import com.haooz.chedule.data.platform.CAMPUS_UPDATE_REPOSITORY
 import com.haooz.chedule.data.storage.AppStorage
+import com.haooz.nexioui.basiccomponent.BasicComponent
 import com.haooz.chedule.i18n.AboutStr
 import com.haooz.nexioui.dropdown.OptionDropdownMenu
 import com.haooz.chedule.ui.components.pageTopExtra
@@ -46,10 +48,8 @@ fun UpdatePreferencesScreen(
 ) {
     val prefs = remember { AppStorage.store("update_settings") }
     var updateChannel by remember { mutableStateOf(prefs.getString("update_channel", "stable")) }
-    var downloadSource by remember { mutableStateOf(prefs.getString("download_source", "gitee")) }
     var autoCheckUpdate by remember { mutableStateOf(prefs.getBoolean("auto_check_update", true)) }
     var updateReminder by remember { mutableStateOf(prefs.getBoolean("update_reminder", true)) }
-    val effectiveDownloadSource = if (updateChannel == "beta") "gitee" else downloadSource
 
     /** 换通道：写盘 + 清掉上次查到的版本缓存（更新页下次进会重查）。 */
     fun setChannel(channel: String) {
@@ -121,37 +121,9 @@ fun UpdatePreferencesScreen(
                                 collapseOnSelection = true,
                                 liquidGlassBackdrop = liquidGlassBackdrop,
                             )
-                            val downloadSourceEntry = DropdownEntry(
-                                items = listOf(
-                                    DropdownItem(
-                                        text = "Gitee",
-                                        selected = effectiveDownloadSource == "gitee",
-                                        onClick = {
-                                            downloadSource = "gitee"
-                                            prefs.edit { putString("download_source", "gitee") }
-                                        }
-                                    ),
-                                    DropdownItem(
-                                        text = "GitHub",
-                                        selected = effectiveDownloadSource == "github",
-                                        onClick = {
-                                            downloadSource = "github"
-                                            prefs.edit { putString("download_source", "github") }
-                                        }
-                                    ),
-                                )
-                            )
-                            OptionDropdownMenu(
+                            BasicComponent(
                                 title = AboutStr.downloadSource(),
-                                summary = if (updateChannel == "beta") {
-                                    AboutStr.betaLockedGitee()
-                                } else {
-                                    AboutStr.downloadSourceSummary()
-                                },
-                                entry = downloadSourceEntry,
-                                enabled = updateChannel != "beta",
-                                collapseOnSelection = true,
-                                liquidGlassBackdrop = liquidGlassBackdrop,
+                                summary = "GitHub · $CAMPUS_UPDATE_REPOSITORY",
                             )
                         }
                     }

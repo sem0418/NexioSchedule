@@ -1,5 +1,6 @@
 package com.haooz.chedule.ui.activities.classschedule
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +50,7 @@ import com.haooz.chedule.ui.components.tabletNavRailStartPadding
 import com.haooz.chedule.ui.components.text.LocalTextMotionInstant
 import com.haooz.chedule.ui.components.text.miuix.Text
 import com.haooz.chedule.ui.components.topBarPageDrag
+import com.haooz.chedule.ui.theme.ScheduleWallpaperColors
 import com.haooz.chedule.ui.theme.scheduleAccentColor
 import com.haooz.chedule.ui.utils.LocalHostNavigation
 import com.haooz.chedule.ui.utils.LocalNativeTopBarHost
@@ -162,6 +164,7 @@ fun ScheduleTopBar(
     onMoreExpand: () -> Unit = {},
     /** 主 tab 的翻页状态；顶栏横滑驱动它。null（平板 / 班次）时只拦纵向。 */
     mainTabSwipe: PageSwitchState? = null,
+    hasWallpaper: Boolean = false,
     /** 顶栏横滑松手后的落点页。 */
     onMainTabSwipeEnd: (Int) -> Unit = {},
     /** 当前视图；平板右上角的切换按钮读它。 */
@@ -194,26 +197,14 @@ fun ScheduleTopBar(
     // 本页唯一材质状态：渐变遮罩与按钮玻璃读同一个实例
     val material = rememberTopBarMaterialState(scrollBehavior)
 
-    ProgressiveBlurTopBar(
-        backdrop = liquidGlassBackdrop,
-        // 顶栏独占命中：横划切主 tab、上下滑不滚内容，页内翻周只在内容区。
-        // 只在手机端挂（mainTabSwipe 非空）：平板的切页入口是侧栏 / 顶栏胶囊，
-        // 顶栏一旦挂上独占命中的节点，就会把同位置的下层节点从命中路径里踢掉。
-        modifier = if (mainTabSwipe != null) {
-            Modifier.topBarPageDrag(
-                state = mainTabSwipe,
-                onGestureEnd = onMainTabSwipeEnd,
-            )
-        } else {
-            Modifier
-        },
-        height = topBarHeight,
-        topInsetAdjustment = nativeBarInset,
-        resampleKey = blurResampleKey,
-        sampleTrack = blurSampleTrack,
-        // 无材质档没有模糊层，遮罩是顶栏唯一的材质
-        maskAlpha = material.alpha,
-    ) {
+    // 保留顶栏的手势接管范围。壁纸模式用一层静态渐变代替全宽实时多重采样。
+    val topBarModifier = if (mainTabSwipe != null) {
+        Modifier.topBarPageDrag(
+            state = mainTabSwipe,
+            onGestureEnd = onMainTabSwipeEnd,
+        )
+    } else Modifier
+    val topBarContent: @Composable () -> Unit = {
         Box {
             // 平板标题避让左侧侧栏后左对齐；手机仍居中
             val titleRailPadding = Modifier
@@ -328,9 +319,31 @@ fun ScheduleTopBar(
                 isReorganized = chrome.isReorganized,
                 isTablet = isTablet,
                 contentEndPadding = titleEndPadding,
+                hasWallpaper = hasWallpaper,
                 modifier = Modifier.dayOfWeekTopPadding(statusBarHeight, noTopStatusBar, scrollBehavior),
             )
         }
+    }
+    if (hasWallpaper) {
+        Box(modifier = topBarModifier.fillMaxWidth()) {
+            Spacer(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(topBarHeight)
+                    .background(ScheduleWallpaperColors.headerScrim),
+            )
+            topBarContent()
+        }
+    } else {
+        ProgressiveBlurTopBar(
+            backdrop = liquidGlassBackdrop,
+            modifier = topBarModifier,
+            height = topBarHeight,
+            topInsetAdjustment = nativeBarInset,
+            resampleKey = blurResampleKey,
+            sampleTrack = blurSampleTrack,
+            maskAlpha = material.alpha,
+        ) { topBarContent() }
     }
 }
 
@@ -343,6 +356,7 @@ private fun DayOfWeekRow(
     isReorganized: Boolean,
     isTablet: Boolean,
     contentEndPadding: Dp = 0.dp,
+    hasWallpaper: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     // 列数 5 ↔ 6 ↔ 7 过渡：整条文字带按动画中的列数摊开/收拢
@@ -405,7 +419,8 @@ private fun DayOfWeekRow(
             drawnCells.forEachIndexed { cellIndex, cell ->
                 val isToday = cell.isToday
                 val dateText = cell.dateText
-                val todayHighlightColor = scheduleAccentColor()
+                val todayHighlightColor = if (hasWallpaper) ScheduleWallpaperColors.highlight else scheduleAccentColor()
+                val labelShadow = if (hasWallpaper) ScheduleWallpaperColors.textShadow else null
                 Column(
                     modifier = Modifier
                         .fillMaxHeight()
@@ -422,7 +437,12 @@ private fun DayOfWeekRow(
                     Text(
                         text = DAY_NAMES[cell.dayOfWeek - 1](),
                         style = NexioTheme.textStyles.footnote1.copy(
-                            fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal
+                            fontWeight = when {
+                                isToday -> FontWeight.Bold
+                                hasWallpaper -> FontWeight.SemiBold
+                                else -> FontWeight.Normal
+                            },
+                            shadow = labelShadow,
                         ),
                         color = if (isToday) todayHighlightColor else NexioTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
@@ -432,7 +452,7 @@ private fun DayOfWeekRow(
                         CompositionLocalProvider(LocalTextMotionInstant provides true) {
                             Text(
                                 text = dateText,
-                                style = NexioTheme.textStyles.footnote2,
+                                style = NexioTheme.textStyles.footnote2.copy(shadow = labelShadow),
                                 color = if (isToday) todayHighlightColor
                                 else NexioTheme.colorScheme.onSurfaceVariantActions,
                                 textAlign = TextAlign.Center,

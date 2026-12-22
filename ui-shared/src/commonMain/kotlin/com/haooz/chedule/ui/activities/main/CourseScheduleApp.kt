@@ -62,6 +62,7 @@ import com.haooz.chedule.data.model.TeachingWeekReorganization
 import com.haooz.chedule.data.platform.UpdateController
 import com.haooz.chedule.data.platform.ioDispatcher
 import com.haooz.chedule.data.repo.CourseRepository
+import com.haooz.chedule.data.storage.AppStorage
 import com.haooz.chedule.data.util.nowLocalTime
 import com.haooz.chedule.i18n.AppLanguage
 import com.haooz.chedule.i18n.LanguageStore
@@ -159,6 +160,14 @@ fun CourseScheduleApp(
 
     // 未同意隐私政策则走引导；宿主翻转该参数可触发全员重新同意。
     var showOnboarding by remember { mutableStateOf(!privacyConsented) }
+    val onboardingPrefs = remember { AppStorage.store("scmc_onboarding") }
+    var importPromptState by remember {
+        mutableStateOf(onboardingPrefs.getString("initial_import_prompt", "new"))
+    }
+    fun saveImportPromptState(value: String) {
+        onboardingPrefs.edit { putString("initial_import_prompt", value) }
+        importPromptState = value
+    }
     LaunchedEffect(privacyConsented) {
         if (!privacyConsented) showOnboarding = true
     }
@@ -366,6 +375,7 @@ fun CourseScheduleApp(
         // ── 6. 副作用：主题、系统栏与尺寸 ──
         val campusActive = campusPull.phase != CampusPhase.Home
         val statusDark = when {
+            !campusActive && !isShiftMode && selectedTab == 1 && wallpaperBitmap != null -> true
             !campusActive -> effectiveIsDark
             else -> appSettingDark
         }
@@ -985,12 +995,25 @@ fun CourseScheduleApp(
                         onboardingFinishing = false
                     },
                     onFinishStart = {
+                        if (webHostFactory != null && importPromptState == "new") {
+                            saveImportPromptState(if (viewModel.courses.value.isEmpty()) "pending" else "handled")
+                        }
                         // 和退场同一拍打开圆角，不等 LaunchedEffect
                         mainEnterClipActive = true
                         onboardingFinishing = true
                     },
                     onReachedFinishPage = { mainContentReady = true },
                     mainContentLoaded = mainContentLoaded,
+                )
+            } else if (privacyConsented && webHostFactory != null && importPromptState == "pending") {
+                FirstImportPrompt(
+                    onImportNow = {
+                        if (importPromptState == "pending") {
+                            saveImportPromptState("handled")
+                            router.navigate(AppRoute.WebImport)
+                        }
+                    },
+                    onLater = { saveImportPromptState("handled") },
                 )
             }
         }
