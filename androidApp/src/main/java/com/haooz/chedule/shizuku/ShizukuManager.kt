@@ -192,7 +192,7 @@ object ShizukuManager {
             bindLatch = CountDownLatch(1)
 
             val args = Shizuku.UserServiceArgs(
-                ComponentName("com.haooz.chedule", PrivilegedServiceImpl::class.java.name)
+                ComponentName(com.haooz.chedule.BuildConfig.APPLICATION_ID, PrivilegedServiceImpl::class.java.name)
             )
                 .daemon(false)
                 .processNameSuffix("privileged")
