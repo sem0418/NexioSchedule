@@ -1,4 +1,4 @@
-name: SCMC test APK
+name: SCMC optimized APK
 on:
   push:
     branches: [scmc-apk-5677c4e]
@@ -26,16 +26,33 @@ jobs:
         run: |
           rustup target add aarch64-linux-android
           cargo install cargo-ndk --locked
-      - name: Build debug APK
-        run: ./gradlew :androidApp:assembleDebug --stacktrace
-      - name: Verify APK
+      - name: Build optimized APK
+        shell: bash
         run: |
-          apk=androidApp/build/outputs/apk/debug/androidApp-debug.apk
+          umask 077
+          export RELEASE_STORE_FILE="$RUNNER_TEMP/scmc-preview.p12"
+          export RELEASE_KEY_ALIAS=scmc-preview
+          RELEASE_STORE_PASSWORD=$(openssl rand -hex 24)
+          echo "::add-mask::$RELEASE_STORE_PASSWORD"
+          export RELEASE_STORE_PASSWORD
+          export RELEASE_KEY_PASSWORD="$RELEASE_STORE_PASSWORD"
+          trap 'rm -f "$RELEASE_STORE_FILE"' EXIT
+          keytool -genkeypair -storetype PKCS12 -keystore "$RELEASE_STORE_FILE" \
+            -alias "$RELEASE_KEY_ALIAS" -keyalg RSA -keysize 3072 -validity 3650 \
+            -dname "CN=SCMC Preview" -storepass:env RELEASE_STORE_PASSWORD \
+            -keypass:env RELEASE_KEY_PASSWORD
+          ./gradlew :androidApp:assembleRelease --stacktrace
+      - name: Verify APK
+        shell: bash
+        run: |
+          apk=androidApp/build/outputs/apk/release/androidApp-release.apk
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$apk"
-          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$apk" | grep "^package: name='com.haooz.chedule.scmc'"
-          cp "$apk" NexioSchedule-SCMC-debug.apk
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$apk" > apk-badging.txt
+          grep "^package: name='com.haooz.chedule.scmc'" apk-badging.txt
+          if grep -q '^application-debuggable' apk-badging.txt; then exit 1; fi
+          cp "$apk" NexioSchedule-SCMC-release.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: NexioSchedule-SCMC-debug
-          path: NexioSchedule-SCMC-debug.apk
+          name: NexioSchedule-SCMC-release
+          path: NexioSchedule-SCMC-release.apk
           if-no-files-found: error

@@ -1,6 +1,5 @@
 package com.haooz.chedule.ui.activities.classschedule
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -103,12 +101,6 @@ fun SectionColumn(
             modifier = modifier
                 .width(sectionWidth)
                 .height(effectiveGrid.totalHeight.toInt().dp)
-                .then(
-                    if (hasWallpaper) Modifier.background(
-                        ScheduleWallpaperColors.backing,
-                        RoundedCornerShape(12.dp),
-                    ) else Modifier,
-                )
         ) {
             for (section in 1..totalSections) {
                 SectionItem(

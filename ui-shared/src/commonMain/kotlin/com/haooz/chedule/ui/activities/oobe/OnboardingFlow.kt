@@ -1,6 +1,6 @@
 /**
  * 引导宿主：欢迎/语言页由 [HyperOSActivationScreen] 承担，设置页从选中的语言卡片形变展开
- * （[rememberMorphTransition] + [morphClip]），收尾缩到 0.8 + 模糊 8dp + 淡出后回调宿主。
+ * （[rememberMorphTransition] + [morphClip]），收尾缩放、淡出后回调宿主。
  */
 package com.haooz.chedule.ui.activities.oobe
 
@@ -31,10 +31,8 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -42,7 +40,6 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import com.haooz.chedule.ui.theme.AppNexioTheme
 import com.haooz.chedule.ui.theme.rememberAppThemeColors
 import com.haooz.chedule.ui.utils.LocalForcedDarkTheme
@@ -71,7 +68,6 @@ import com.haooz.nexioui.motion.morphClip
 import com.haooz.nexioui.motion.rememberMorphTransition
 import com.haooz.softglass.shape.ContinuousRoundedRectangle
 import com.haooz.nexioui.window.toShape
-import com.haooz.softglass.platform.isRenderEffectSupported
 import kotlinx.coroutines.launch
 
 
@@ -81,14 +77,8 @@ private enum class OobePage { Activation, Setup }
 /** 退场时长（毫秒）：结束后才回调宿主。 */
 internal const val OOBE_FINISH_MILLIS = 360
 
-/** 退场时的最大模糊（dp）。 */
-private const val OOBE_FINISH_BLUR_DP = 8f
-
 /** 退场时整体缩小的比例。 */
 private const val OOBE_FINISH_SHRINK = 0.2f
-
-/** 形变期间背景的模糊半径（dp）：与全站其它的「纵深」转场同一档。 */
-private const val OOBE_BG_BLUR_DP = 12f
 
 /** 背景快照四周的兜底色：引导页渐变（#E3EEFF → #EFF6FF → #F8FBFF）的中档。 */
 private val OOBE_BG_BASE = Color(0xFFEFF6FF)
@@ -97,15 +87,11 @@ private val OOBE_BG_BASE = Color(0xFFEFF6FF)
  * 引导层入口。
  *
  * @param onFinish 退场动画播完，引导可以撤下
- * @param onReachedFinishPage 走到完成页，宿主据此开始加载主界面
- * @param mainContentLoaded 主界面首帧已就绪，完成页的「开始使用」等它
- * @param onFinishStart 开始退场，宿主据此把主界面弹到 1
+ * @param onFinishStart 开始退场，可记录引导完成状态
  */
 @Composable
 fun OnboardingFlow(
     onFinish: () -> Unit,
-    onReachedFinishPage: () -> Unit = {},
-    mainContentLoaded: Boolean = true,
     onFinishStart: () -> Unit = {},
 ) {
     // 引导固定浅色，不跟随应用/系统深色模式
@@ -113,7 +99,7 @@ fun OnboardingFlow(
     // 玻璃按钮等组件读 LocalForcedDarkTheme：一起锁成浅色，避免深色偏好下变黑底
     CompositionLocalProvider(LocalForcedDarkTheme provides false) {
         AppNexioTheme(colors = lightColors) {
-            OnboardingFlowContent(onFinish, onReachedFinishPage, mainContentLoaded, onFinishStart)
+            OnboardingFlowContent(onFinish, onFinishStart)
         }
     }
 }
@@ -121,8 +107,6 @@ fun OnboardingFlow(
 @Composable
 private fun OnboardingFlowContent(
     onFinish: () -> Unit,
-    onReachedFinishPage: () -> Unit,
-    mainContentLoaded: Boolean,
     onFinishStart: () -> Unit,
 ) {
     var page by remember { mutableStateOf(OobePage.Activation) }
@@ -134,12 +118,7 @@ private fun OnboardingFlowContent(
 
     val density = LocalDensity.current
     val screenCornerRadius = rememberScreenCornerRadiiPx()
-    val finishBlurPx = remember(density) { with(density) { OOBE_FINISH_BLUR_DP.dp.toPx() } }
-    val blurSupported = remember { isRenderEffectSupported() }
-
     val bgScale = remember { Animatable(1f) }
-    val bgBlur = remember { Animatable(0f) }
-    val bgBlurTarget = remember(density) { with(density) { OOBE_BG_BLUR_DP.dp.toPx() } }
     val scope = rememberCoroutineScope()
 
     // 背景快照：整页按需录一层，缩放的是它而不是实时页
@@ -176,7 +155,7 @@ private fun OnboardingFlowContent(
     // 设置页自己的状态（协议 / 基础设置 / 位置 / 完成）
     val setupState = remember { OobeSetupState() }
 
-    // 收尾：缩放走弹簧曲线缩到 0.8，淡出走 SinOut，另叠一层模糊
+    // 退场只做缩放与淡出，避免全屏模糊占用渲染带宽。
     var finishing by remember { mutableStateOf(false) }
     val finishScale by animateFloatAsState(
         targetValue = if (finishing) 1f else 0f,
@@ -212,14 +191,6 @@ private fun OnboardingFlowContent(
                 .fillMaxSize()
                 .graphicsLayer {
                     alpha = 1f - finishAlpha
-                    val radius = finishBlurPx * finishScale
-                    renderEffect = if (blurSupported && radius > 0.01f) {
-                        BlurEffect(null, radius, radius, TileMode.Clamp)
-                    } else {
-                        null
-                    }
-                }
-                .graphicsLayer {
                     val shrink = 1f - OOBE_FINISH_SHRINK * finishScale
                     scaleX = shrink
                     scaleY = shrink
@@ -266,7 +237,6 @@ private fun OnboardingFlowContent(
                                         setOf<Any>(OOBE_LANGUAGE_CARD_SOURCE_ID),
                                     )
                                     bgScale.snapTo(1f)
-                                    bgBlur.snapTo(0f)
                                     bgSnapshot = snapshot
                                     // 快照层上屏（替换实时页）后再放行动画
                                     withFrameNanos { }
@@ -280,7 +250,7 @@ private fun OnboardingFlowContent(
                 }
             }
 
-            // 形变背景：整页快照缩放 + 模糊，露出部分用同一张图的镜像补齐，不缩放实时页
+            // 形变期间缩放快照，露出的部分用镜像补齐。
             val backgroundSnapshot = bgSnapshot
             if (backgroundSnapshot != null && !activationCovered) {
                 MirroredSnapshotBackdrop(
@@ -288,7 +258,7 @@ private fun OnboardingFlowContent(
                     shrink = { bgScale.value },
                     modifier = Modifier.fillMaxSize(),
                     backgroundColor = OOBE_BG_BASE,
-                    blurRadiusPx = { bgBlur.value },
+                    blurRadiusPx = { 0f },
                 )
             }
 
@@ -306,8 +276,6 @@ private fun OnboardingFlowContent(
                         onExitStart = {},
                         continueBounds = continueBounds,
                         backgroundScale = bgScale,
-                        backgroundBlur = bgBlur,
-                        backgroundBlurTarget = bgBlurTarget,
                         onClosed = {
                             // 实时页恢复绘制与快照撤下在同一帧完成，不会露出空底
                             bgSnapshot = null
@@ -317,7 +285,6 @@ private fun OnboardingFlowContent(
                             scope.launch {
                                 // 收尾动画可能还差一两帧，直接归位，避免下次进入从 0.9 起手
                                 bgScale.snapTo(1f)
-                                bgBlur.snapTo(0f)
                             }
                         },
                     ) { close, settled, lottieReady ->
@@ -327,15 +294,13 @@ private fun OnboardingFlowContent(
                             finishing = finishing,
                             onFinishRequest = {
                                 // 连点可能先于下一次重组到达，直接检查宿主状态。
-                                if (mainContentLoaded && !finishing) {
+                                if (!finishing) {
                                     finishing = true
                                     onFinishStart()
                                 }
                             },
-                            onReachedFinishPage = onReachedFinishPage,
                             settled = settled,
                             playLottie = lottieReady,
-                            mainContentLoaded = mainContentLoaded,
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
@@ -350,7 +315,7 @@ private fun OnboardingFlowContent(
  *
  * @param source 起点卡片：根坐标矩形 + 实际圆角 + 内容快照
  * @param started 是否放行展开：宿主先上屏起点卡态、切到背景快照后置 true
- * @param onExitStart 开始收起时立即回调（宿主据此撤回背景缩放/模糊）
+ * @param onExitStart 开始收起时立即回调
  * @param content 页面内容，收到「收起」回调、「形变是否落定」和「插图是否可开播」
  */
 @Composable
@@ -367,8 +332,6 @@ private fun OobeSetupMorphLayer(
     onClosed: () -> Unit,
     /** 背景缩放/模糊由 morph 统一驱动，这里只做转接。 */
     backgroundScale: Animatable<Float, AnimationVector1D>,
-    backgroundBlur: Animatable<Float, AnimationVector1D>,
-    backgroundBlurTarget: Float,
     content: @Composable (close: () -> Unit, settled: Boolean, lottieReady: Boolean) -> Unit,
 ) {
     val morph = rememberMorphTransition(
@@ -385,13 +348,10 @@ private fun OobeSetupMorphLayer(
         autoStart = started,
         predictiveBackEnabled = { PredictiveBackSettings.enabled },
     )
-    // 背景缩放/模糊由 morph 统一驱动（含续开、打断），这里只做转接。
     LaunchedEffect(morph) {
-        snapshotFlow { morph.backgroundScale.value to morph.backgroundBlur.value }
-            .collect { (scale, blur) ->
-                backgroundScale.snapTo(scale)
-                backgroundBlur.snapTo(blur * backgroundBlurTarget)
-            }
+        snapshotFlow { morph.backgroundScale.value }.collect { scale ->
+            backgroundScale.snapTo(scale)
+        }
     }
 
     // 落定后才录玻璃层、出底部按钮；derivedStateOf 只在布尔翻转时重组，不随每帧 progress 走。

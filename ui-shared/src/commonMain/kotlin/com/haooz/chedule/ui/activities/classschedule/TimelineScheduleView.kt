@@ -952,7 +952,6 @@ internal fun TimelineAxis(
     } else {
         NexioTheme.colorScheme.onSurfaceVariantActions
     }
-    val tickBacking = if (wallpaperTicks) Modifier.background(ScheduleWallpaperColors.backing) else Modifier
     val tickStyle = if (wallpaperTicks) {
         NexioTheme.textStyles.footnote2.copy(
             fontFamily = FontFamily.Monospace,
@@ -1025,7 +1024,7 @@ internal fun TimelineAxis(
         // 特殊时间块横带：整段按时间定位，与课程卡同一尺度
         specialBands()
         Row(modifier = Modifier.fillMaxWidth().height(gridHeight)) {
-            Box(modifier = Modifier.width(sectionColumnWidth).fillMaxHeight().then(tickBacking)) {
+            Box(modifier = Modifier.width(sectionColumnWidth).fillMaxHeight()) {
                 var hour = layout.windowStart / 60
                 while (hour <= layout.windowEnd / 60) {
                     val y = MinuteHeight * ((hour * 60 - layout.windowStart).toFloat())

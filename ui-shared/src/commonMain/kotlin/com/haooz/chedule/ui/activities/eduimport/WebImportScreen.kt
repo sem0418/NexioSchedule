@@ -41,6 +41,8 @@ import com.haooz.chedule.i18n.ImportStr
 import com.haooz.chedule.i18n.SchedStr
 import com.haooz.nexioui.iconbutton.IconButton
 import com.haooz.chedule.ui.components.PageBlurBaseHeight
+import com.haooz.chedule.ui.theme.AppNexioTheme
+import com.haooz.chedule.ui.theme.rememberAppThemeColors
 import com.haooz.chedule.ui.utils.LocalNativeDocumentChrome
 import com.haooz.chedule.ui.utils.NativeDocumentAction
 import com.haooz.chedule.ui.utils.NativeDocumentActionEffect
@@ -227,34 +229,40 @@ fun WebImportScreen(
 
     importedScheduleId?.let { scheduleId ->
         val errorMessage = L("无法保存当前周数", "Could not save the current week", "無法儲存目前週數", "無法儲存目前週數", "現在の週を保存できませんでした")()
+        val colors = rememberAppThemeColors(isDark = false, monetEnabled = false)
+        val weekRange = remember(scheduleId) { 1..repository.getTotalWeeks(scheduleId) }
         OverlayDialog(
             title = SettingsStr.selectCurrentWeek(),
+            titleColor = colors.colorScheme.onBackground,
             show = true,
-            liquidGlassBackdrop = liquidGlassBackdrop,
+            backgroundColor = Color.White,
+            liquidGlassBackdrop = null,
             onDismissRequest = null,
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                NumberPicker(
-                    value = selectedWeek,
-                    onValueChange = { selectedWeek = it },
-                    range = 1..repository.getTotalWeeks(scheduleId),
-                    visibleItemCount = 3,
-                    itemHeight = 60.dp,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp),
-                )
-                FlatTextButton(
-                    text = CommonStr.ok(),
-                    onClick = {
-                        if (repository.alignImportedScheduleWeek(scheduleId, selectedWeek)) {
-                            courseViewModel.refreshEssentialData()
-                            importedScheduleId = null
-                            onFinish()
-                        } else {
-                            showToast(errorMessage)
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+            AppNexioTheme(colors = colors) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    NumberPicker(
+                        value = selectedWeek,
+                        onValueChange = { selectedWeek = it },
+                        range = weekRange,
+                        visibleItemCount = 3,
+                        itemHeight = 60.dp,
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp),
+                    )
+                    FlatTextButton(
+                        text = CommonStr.ok(),
+                        onClick = {
+                            if (repository.alignImportedScheduleWeek(scheduleId, selectedWeek)) {
+                                courseViewModel.refreshEssentialData()
+                                importedScheduleId = null
+                                onFinish()
+                            } else {
+                                showToast(errorMessage)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         }
     }

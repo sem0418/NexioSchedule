@@ -1,6 +1,7 @@
 package com.haooz.chedule.ui.web
 
 import android.annotation.SuppressLint
+import android.content.pm.ApplicationInfo
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -89,6 +90,10 @@ fun rememberAndroidWebHost(
 
     val webView = remember {
         WebView(context).apply {
+            // 调试桥只在打开教务网页时装配，避免冷启动加载 WebView 提供程序。
+            if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+                ignoreFailure { WebView.setWebContentsDebuggingEnabled(true) }
+            }
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
