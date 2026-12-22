@@ -262,6 +262,26 @@ object ScheduleAppearance {
         }
     }
 
+    /** 首次启动时安装校版壁纸，用户清除后仍可使用无壁纸模式。 */
+    fun installCampusWallpaper() {
+        val prefs = AppStorage.store("appearance_settings")
+        if (prefs.getBoolean("scmc_wallpaper_initialized", false)) return
+
+        val file = File(appContext.filesDir, WALLPAPER_FILE)
+        if (!file.exists()) {
+            val destination = android.util.AtomicFile(file)
+            val output = destination.startWrite()
+            try {
+                appContext.assets.open("scmc_wallpaper.webp").use { it.copyTo(output) }
+                destination.finishWrite(output)
+            } catch (error: Exception) {
+                destination.failWrite(output)
+                throw error
+            }
+        }
+        prefs.edit { putBoolean("scmc_wallpaper_initialized", true) }
+    }
+
     /** 带 Lru 缓存；解码按屏幕分辨率降采样 */
     fun loadWallpaper(): Bitmap? {
         wallpaperCache.get(WALLPAPER_FILE)?.let { return it }

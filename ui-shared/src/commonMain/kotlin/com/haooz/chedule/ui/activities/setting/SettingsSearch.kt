@@ -35,7 +35,6 @@ import com.haooz.chedule.i18n.AboutStr
 import com.haooz.chedule.i18n.BackupStr
 import com.haooz.chedule.i18n.ChromeStr
 import com.haooz.chedule.i18n.CommonStr
-import com.haooz.chedule.i18n.FeedbackStr
 import com.haooz.chedule.i18n.L10n
 import com.haooz.chedule.i18n.PreferenceStr
 import com.haooz.chedule.i18n.ReminderStr
@@ -158,8 +157,6 @@ internal enum class SettingsSearchGroup(val label: L10n) {
     Backup(SettingsStr.scheduleBackup),
     Update(SettingsStr.updateSettings),
     About(SettingsStr.aboutApp),
-    Donate(SettingsStr.destAppreciate),
-    Feedback(SettingsStr.destCommunication),
 }
 
 /**
@@ -533,43 +530,6 @@ internal fun settingsSearchIndex(
     add(entry(about, AboutStr.privacyPolicy(), AppRoute.PrivacyPolicy))
     add(entry(about, AboutStr.specialThanks(), AppRoute.About))
 
-    // ── 捐赠支持 ──
-    add(entry(SettingsSearchGroup.Donate, SettingsStr.destAppreciate(), AppRoute.AppreciateAuthor))
-
-    // ── 问题反馈 ──
-    val feedback = SettingsSearchGroup.Feedback
-    add(entry(feedback, SettingsStr.destCommunication(), AppRoute.Communication))
-    add(
-        entry(
-            feedback, AboutStr.joinGroup(), AppRoute.Communication,
-            summary = AboutStr.joinGroupSummary(), section = AboutStr.contactUs(),
-        )
-    )
-    add(
-        entry(
-            feedback, AboutStr.joinChannel(), AppRoute.Communication,
-            summary = AboutStr.joinChannelSummary(), section = AboutStr.contactUs(),
-        )
-    )
-    add(
-        entry(
-            feedback, AboutStr.feedbackForm(), AppRoute.Feedback,
-            summary = AboutStr.feedbackFormSummary(), section = AboutStr.feedbackSuggestions(),
-        )
-    )
-    add(
-        entry(
-            feedback, AboutStr.feedbackOnGitHub(), AppRoute.Communication,
-            section = AboutStr.feedbackSuggestions(),
-        )
-    )
-    add(
-        entry(
-            feedback, AboutStr.featureProgressTitle(), AppRoute.FeedbackRoadmap,
-            section = AboutStr.featureProgress(),
-        )
-    )
-    add(entry(feedback, FeedbackStr.historyTitle(), AppRoute.FeedbackHistory))
 }
 
 /**
@@ -763,8 +723,6 @@ private fun SettingsSearchGroupIcon(group: SettingsSearchGroup) {
         SettingsSearchGroup.Backup -> LocalBackupIcon()
         SettingsSearchGroup.Update -> UpdateSettingsIcon()
         SettingsSearchGroup.About -> AboutAppIcon()
-        SettingsSearchGroup.Donate -> DonateIcon()
-        SettingsSearchGroup.Feedback -> CommunicationIcon()
     }
 }
 

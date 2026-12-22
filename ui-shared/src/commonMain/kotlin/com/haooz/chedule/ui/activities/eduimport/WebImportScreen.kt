@@ -1,6 +1,9 @@
 package com.haooz.chedule.ui.activities.eduimport
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -26,6 +29,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.haooz.chedule.data.platform.showToast
+import com.haooz.chedule.data.repo.CourseRepository
+import com.haooz.chedule.i18n.L
+import com.haooz.chedule.i18n.SettingsStr
+import com.haooz.nexioui.button.FlatTextButton
+import com.haooz.nexioui.numberpicker.NumberPicker
+import com.haooz.nexioui.overlaydialog.OverlayDialog
 import com.haooz.chedule.i18n.ChromeStr
 import com.haooz.chedule.i18n.CommonStr
 import com.haooz.chedule.i18n.ImportStr
@@ -62,6 +71,10 @@ fun WebImportScreen(
 ) {
     val courseViewModel = courseViewModel()
     val scheduleViewModel = scheduleViewModel()
+    val repository = remember { CourseRepository.getInstance() }
+    var importedScheduleId by remember { mutableStateOf<String?>(null) }
+    var selectedWeek by remember { mutableStateOf(1) }
+    val closePage = { if (importedScheduleId == null) onFinish() }
     val scheduleNames by scheduleViewModel.scheduleNames.collectAsState()
     val currentScheduleName by scheduleViewModel.currentScheduleName.collectAsState()
 
@@ -94,7 +107,7 @@ fun WebImportScreen(
     }
     NativeDocumentLeadingActionEffect(
         if (nativeChrome != null) {
-            NativeDocumentAction(symbol = "xmark", label = CommonStr.close(), onClick = onFinish)
+            NativeDocumentAction(symbol = "xmark", label = CommonStr.close(), onClick = closePage)
         } else null
     )
     NativeDocumentActionEffect(
@@ -134,8 +147,9 @@ fun WebImportScreen(
                     .coerceAtLeast(0.dp),
                 scheduleNames = scheduleNames,
                 currentScheduleName = currentScheduleName,
-                onBack = onFinish,
-                onImportComplete = { courses ->
+                onBack = closePage,
+                onImportComplete = importCourses@{ courses ->
+                    if (courses.isEmpty() || importedScheduleId != null) return@importCourses
                     // 桥接层已为导入课程设置 scheduleId（目标课表，空为当前课表）
                     val targetScheduleId =
                         courses.firstOrNull()?.scheduleId?.takeIf { it.isNotEmpty() }
@@ -145,6 +159,10 @@ fun WebImportScreen(
                         courseViewModel.replaceCourses(courses)
                     }
                     scheduleViewModel.refreshScheduleList()
+                    val scheduleId = targetScheduleId ?: repository.getCurrentScheduleId()
+                    selectedWeek = repository.getLiveTeachingWeek(scheduleId = scheduleId)
+                        .coerceIn(1, repository.getTotalWeeks(scheduleId))
+                    importedScheduleId = scheduleId
                     showToast(ImportStr.coursesSavedN(courses.size))
                 },
                 onTopColorChanged = { webTopColor = it },
@@ -174,7 +192,7 @@ fun WebImportScreen(
                         IconButton(
                             onClick = {
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                                onFinish()
+                                closePage()
                             },
                             backdrop = liquidGlassBackdrop,
                             icon = NexioIcons.Close,
@@ -202,6 +220,40 @@ fun WebImportScreen(
                             shadowAlpha = shadowAlpha,
                         )
                     },
+                )
+            }
+        }
+    }
+
+    importedScheduleId?.let { scheduleId ->
+        val errorMessage = L("无法保存当前周数", "Could not save the current week", "無法儲存目前週數", "無法儲存目前週數", "現在の週を保存できませんでした")()
+        OverlayDialog(
+            title = SettingsStr.selectCurrentWeek(),
+            show = true,
+            liquidGlassBackdrop = liquidGlassBackdrop,
+            onDismissRequest = null,
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                NumberPicker(
+                    value = selectedWeek,
+                    onValueChange = { selectedWeek = it },
+                    range = 1..repository.getTotalWeeks(scheduleId),
+                    visibleItemCount = 3,
+                    itemHeight = 60.dp,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp),
+                )
+                FlatTextButton(
+                    text = CommonStr.ok(),
+                    onClick = {
+                        if (repository.alignImportedScheduleWeek(scheduleId, selectedWeek)) {
+                            courseViewModel.refreshEssentialData()
+                            importedScheduleId = null
+                            onFinish()
+                        } else {
+                            showToast(errorMessage)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }

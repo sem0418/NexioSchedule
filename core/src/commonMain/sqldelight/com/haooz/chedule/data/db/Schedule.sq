@@ -117,8 +117,8 @@ SELECT id, name, payload FROM time_config ORDER BY id;
 
 -- 必须 OR IGNORE：REPLACE 会先删冲突行，级联清空该课表的全部课程。
 ensureScheduleRow:
-INSERT OR IGNORE INTO schedule(id, name, folder_id, time_config_id, sort_order, current_week, total_weeks, class_start)
-VALUES (?, ?, NULL, ?, ?, ?, ?, ?);
+INSERT OR IGNORE INTO schedule(id, name, folder_id, time_config_id, sort_order, current_week, total_weeks, class_start, show_non_current_week)
+VALUES (?, ?, NULL, ?, ?, ?, ?, ?, 0);
 
 deleteSchedule:
 DELETE FROM schedule WHERE id = ?;

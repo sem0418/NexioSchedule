@@ -710,30 +710,7 @@ fun SettingsScreen(
                                     openRoute(AppRoute.About)
                                 }
                             )
-                            SettingsEntryRow(
-                                title = SettingsStr.destAppreciate(),
-                                icon = { DonateIcon() },
-                                selected = selectedRoute == AppRoute.AppreciateAuthor,
-                                onClick = {
-                                    openRoute(AppRoute.AppreciateAuthor)
-                                }
-                            )
                         }
-                    }
-                }
-                item(key = "community") {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        insideMargin = PaddingValues(0.dp)
-                    ) {
-                        SettingsEntryRow(
-                            title = SettingsStr.destCommunication(),
-                            icon = { CommunicationIcon() },
-                            selected = selectedRoute == AppRoute.Communication,
-                            onClick = {
-                                openRoute(AppRoute.Communication)
-                            }
-                        )
                     }
                 }
             }

@@ -1010,6 +1010,21 @@ class CourseRepository private constructor() : PeriodTimeSource {
         notifyCourseChanged("settings")
     }
 
+    /** 对齐导入课表的教学周，同时保存推算后的开学日。 */
+    fun alignImportedScheduleWeek(scheduleId: String, week: Int): Boolean {
+        if (week !in 1..getTotalWeeks(scheduleId)) return false
+        val start = LocalDate.parse(getClassStartTime(scheduleId).replace('/', '-'))
+        val alignedStart = TeachingWeekReorganization.semesterStartDateForTeachingWeekOnDate(
+            semesterStartDate = start,
+            date = todayLocalDate(),
+            teachingWeek = week.toLong(),
+            rules = getTeachingWeekReorganizations(scheduleId),
+        ) ?: return false
+        if (!writeRowSettings(scheduleId, currentWeek = week, classStart = alignedStart.formatSlashDate())) return false
+        markScheduleSettingsChanged(scheduleId)
+        return true
+    }
+
     fun getTotalWeeks(): Int {
         return getTotalWeeks(getCurrentScheduleId())
     }
@@ -1293,7 +1308,7 @@ class CourseRepository private constructor() : PeriodTimeSource {
         val row = CourseStorage.rows?.let { rows ->
             runCatching { rows.displaySettingsOf(scheduleId) }.getOrNull()
         }
-        return row?.showNonCurrentWeek ?: true
+        return row?.showNonCurrentWeek ?: false
     }
 
     fun setShowNonCurrentWeek(show: Boolean) {
@@ -1486,7 +1501,7 @@ class CourseRepository private constructor() : PeriodTimeSource {
         (getMorningSections() + getAfternoonSections() + getEveningSections()).coerceAtLeast(1)
 
     fun getNextDayReminder(): Boolean {
-        return prefs.getBoolean(KEY_NEXT_DAY_REMINDER, false)
+        return prefs.getBoolean(KEY_NEXT_DAY_REMINDER, true)
     }
 
     fun setNextDayReminder(enabled: Boolean) {

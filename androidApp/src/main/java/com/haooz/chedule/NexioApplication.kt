@@ -143,6 +143,7 @@ class NexioApplication : Application() {
         val wallpaperPreload = Executors.newSingleThreadExecutor { runnable ->
             Thread(runnable, "nexio-wallpaper-preload")
         }.submit(Callable {
+            ignoreFailure { ScheduleAppearance.installCampusWallpaper() }
             AppearanceStore.currentStyle()
             runCatching { wallpaperBackend.loadNow() }.getOrNull()
         })
