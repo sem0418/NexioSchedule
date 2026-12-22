@@ -918,7 +918,7 @@ fun AboutScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     listOf(
-                        AboutStr.appName() to "https://github.com/$CAMPUS_UPDATE_REPOSITORY",
+                        AboutStr.appName() to "https://github.com/$CAMPUS_UPDATE_REPOSITORY/tree/campus",
                         "Nexio Schedule" to "https://github.com/HaoZai000/NexioSchedule",
                     ).forEach { (name, url) ->
                         Column(

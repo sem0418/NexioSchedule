@@ -10,9 +10,9 @@
 
 支持周视图、时间轴视图、课程提醒和本地备份。新课表默认使用学校作息与校园背景。
 
-[![Stars](https://img.shields.io/github/stars/sem0418/NexioSchedule?style=flat-square&color=yellow)](https://github.com/sem0418/NexioSchedule/stargazers)
-[![Downloads](https://img.shields.io/github/downloads/sem0418/NexioSchedule/total?style=flat-square&color=orange)](https://github.com/sem0418/NexioSchedule/releases)
-[![Latest Release](https://img.shields.io/github/v/release/sem0418/NexioSchedule?style=flat-square&color=blue)](https://github.com/sem0418/NexioSchedule/releases/latest)
+[![Stars](https://img.shields.io/github/stars/sem0418/SCMC-Schedule?style=flat-square&color=yellow)](https://github.com/sem0418/SCMC-Schedule/stargazers)
+[![Downloads](https://img.shields.io/github/downloads/sem0418/SCMC-Schedule/total?style=flat-square&color=orange)](https://github.com/sem0418/SCMC-Schedule/releases)
+[![Latest Release](https://img.shields.io/github/v/release/sem0418/SCMC-Schedule?style=flat-square&color=blue)](https://github.com/sem0418/SCMC-Schedule/releases/latest)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-black?style=flat-square)](LICENSE)
 
 **Android 8.0+ · ARM64**
@@ -142,7 +142,7 @@
 
 ## 下载与安装
 
-到 [Releases](https://github.com/sem0418/NexioSchedule/releases/latest) 下载最新 APK 安装即可，无需 Google 服务。
+到 [Releases](https://github.com/sem0418/SCMC-Schedule/releases/latest) 下载最新 APK 安装即可，无需 Google 服务。
 
 ## 从源码构建
 

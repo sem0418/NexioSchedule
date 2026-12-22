@@ -327,10 +327,10 @@
     var ctrl = window.AbortController ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
 
-    fetch('https://api.github.com/repos/sem0418/NexioSchedule', ctrl ? { signal: ctrl.signal } : {})
+    fetch('https://api.github.com/repos/sem0418/SCMC-Schedule', ctrl ? { signal: ctrl.signal } : {})
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (repo) {
-        return fetch('https://api.github.com/repos/sem0418/NexioSchedule/releases', ctrl ? { signal: ctrl.signal } : {})
+        return fetch('https://api.github.com/repos/sem0418/SCMC-Schedule/releases', ctrl ? { signal: ctrl.signal } : {})
           .then(function (r) { return r.ok ? r.json() : []; })
           .then(function (rel) {
             var dl = 0;
