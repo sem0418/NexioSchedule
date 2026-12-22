@@ -1193,6 +1193,7 @@ private fun ScheduleWeekPage(
         Box(modifier = Modifier.fillMaxSize().then(LocalPageStartPadding.current)) {
             CompositionLocalProvider(
                 LocalSoftGlassSurface provides config.softGlassSurface,
+                LocalTransparentCourseCards provides config.hasWallpaper,
                 LocalGlassRedrawSignal provides pageGlassRedraw,
                 LocalCardTextMeasurer provides cardTextMeasurer,
                 LocalOverScrollState provides overScrollState,
@@ -2063,7 +2064,7 @@ private fun BreakDivider(offsetY: Int, text: String, config: WeekPageConfig) {
     val dividerHorizontalPadding = if (config.isTablet) 24.dp else 4.dp
     val colors = NexioTheme.colorScheme
     val baseColor = when {
-        config.hasWallpaper -> ScheduleWallpaperColors.backing
+        config.hasWallpaper -> Color.Transparent
         NexioTheme.isDynamicColor -> colors.surfaceContainerHigh
         config.isDark -> Color(0xFF121212)
         else -> Color(0xFFF0F0F0)

@@ -30,18 +30,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import com.haooz.chedule.ui.glass.HwuiShaderWarmup
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -90,15 +85,9 @@ import com.haooz.nexioui.motion.CUSTOMIZE_COVER_FADE_MILLIS
 import com.haooz.nexioui.motion.CUSTOMIZE_COVER_SCALE_MILLIS
 import com.haooz.nexioui.motion.CustomizePageEasing
 import com.haooz.nexioui.motion.LocalMorphSourceExclusions
-import com.haooz.nexioui.motion.OOBE_HOME_ENTER_MILLIS
-import com.haooz.nexioui.motion.OOBE_HOME_FADE_DELAY_MILLIS
-import com.haooz.nexioui.motion.OOBE_HOME_FADE_MILLIS
-import com.haooz.nexioui.motion.OobeHomeSpringEasing
-import com.haooz.nexioui.motion.OobeSinOutEasing
 import com.haooz.nexioui.theme.NexioTheme
 import com.haooz.nexioui.topappbar.rememberSharedScrollBehavior
 import com.haooz.nexioui.window.isTabletWidth
-import com.haooz.nexioui.window.toShape
 import com.haooz.softglass.GlassEnvironment
 import com.haooz.softglass.backdrop.GlassBackdrop
 import com.haooz.softglass.backdrop.backdrops.rememberCombinedBackdrop
@@ -108,7 +97,6 @@ import com.haooz.softglass.backdrop.effects.blur
 import com.haooz.softglass.melt.GlassMeltGroup
 import com.haooz.softglass.platform.isRenderEffectSupported
 import com.haooz.softglass.shape.ContinuousRoundedRectangle
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -162,31 +150,28 @@ fun CourseScheduleApp(
     LaunchedEffect(privacyConsented) {
         if (!privacyConsented) showOnboarding = true
     }
-    // 引导到达末页前不组合主内容，首帧绘制完成后才显示「开始使用」
-    var mainContentReady by remember { mutableStateOf(!showOnboarding) }
-    var mainContentLoaded by remember { mutableStateOf(!showOnboarding) }
-    // 退场：主界面 1.36→1 弹出并延迟淡入，裁切跟随真实动画
-    var onboardingFinishing by remember { mutableStateOf(false) }
-    var mainEnterClipActive by remember { mutableStateOf(false) }
-    val mainEnterScale by animateFloatAsState(
-        targetValue = if (onboardingFinishing || !showOnboarding) 1f else 1.36f,
-        animationSpec = tween(
-            OOBE_HOME_ENTER_MILLIS,
-            easing = OobeHomeSpringEasing,
-        ),
-        label = "mainEnterScale",
-        // 弹簧会越过 1 再回弹，不能按阈值或墙钟时间提前撤掉圆角。
-        finishedListener = { if (it == 1f) mainEnterClipActive = false },
-    )
-    val mainEnterAlpha by animateFloatAsState(
-        targetValue = if (onboardingFinishing || !showOnboarding) 1f else 0f,
-        animationSpec = tween(
-            durationMillis = OOBE_HOME_FADE_MILLIS,
-            delayMillis = OOBE_HOME_FADE_DELAY_MILLIS,
-            easing = OobeSinOutEasing,
-        ),
-        label = "mainEnterAlpha",
-    )
+    if (showOnboarding) {
+        LaunchedEffect(Unit) { onSystemBarsChanged(false, false) }
+        OnboardingFlow(
+            onFinishStart = {
+                if (supportsWebImport && importPromptState == "new") {
+                    saveImportPromptState("pending")
+                }
+            },
+            onFinish = { showOnboarding = false },
+        )
+        return
+    }
+
+    var showImportPrompt by remember { mutableStateOf(false) }
+    LaunchedEffect(privacyConsented, supportsWebImport, importPromptState) {
+        if (!privacyConsented || !supportsWebImport || importPromptState != "pending") return@LaunchedEffect
+        val hasCourses = withContext(ioDispatcher) {
+            val repository = CourseRepository.getInstance()
+            repository.getCoursesForSchedule(repository.getCurrentScheduleId()).isNotEmpty()
+        }
+        if (hasCourses) saveImportPromptState("handled") else showImportPrompt = true
+    }
 
     val viewModel: CourseViewModel = courseViewModel()
     val scheduleViewModel: ScheduleViewModel = scheduleViewModel()
@@ -316,8 +301,20 @@ fun CourseScheduleApp(
 
         teachingWeekRules = viewModel.teachingWeekReorganizations.collectAsState().value
 
-        // 首帧同步装好壁纸 + 卡片参数：首帧就是用户设定，不等下一帧、不做过渡
         ensureInitialCombination()
+        val initialLoader = WallpaperStore.initialLoader
+        var wallpaperLoaded by remember {
+            mutableStateOf(initialLoader == null || WallpaperStore.currentImageBitmap() != null)
+        }
+        LaunchedEffect(showCustomizePage, isWindowCutoutActive) {
+            if (wallpaperLoaded || showCustomizePage || isWindowCutoutActive) return@LaunchedEffect
+            withFrameNanos { }
+            val loaded = initialLoader?.invoke()
+            // 外观编辑可在加载期间打开；待用户退出再从当前存档读取。
+            if (showCustomizePage || isWindowCutoutActive) return@LaunchedEffect
+            loaded?.let(state::applyInitialWallpaper)
+            wallpaperLoaded = true
+        }
 
         // 跟手高光：动画帧只写 glowAlpha，消费方在 draw 阶段读；用 animateFloatAsState().value 会让外壳逐帧重组。
         val glowProgress = remember { Animatable(if (glowShowing) 1f else 0f) }
@@ -367,13 +364,8 @@ fun CourseScheduleApp(
         val wallpaperSchedule = !isShiftMode && selectedTab == 1 && wallpaperBitmap != null
         val statusDark = wallpaperSchedule || effectiveIsDark
         val navDark = appSettingDark
-        LaunchedEffect(statusDark, navDark, showOnboarding) {
-            // 引导层锁浅色主题，系统栏图标也锁深色，否则白底栏上会浮出白图标。
-            if (showOnboarding) {
-                onSystemBarsChanged(false, false)
-            } else {
-                onSystemBarsChanged(statusDark, navDark)
-            }
+        LaunchedEffect(statusDark, navDark) {
+            onSystemBarsChanged(statusDark, navDark)
         }
 
         // 尺寸变化（含自由窗口）：把当前变换从旧屏重映射到新屏
@@ -680,7 +672,7 @@ fun CourseScheduleApp(
                 host.tabCount = if (isShiftMode) 2 else 3
                 host.shiftMode = isShiftMode
                 // UIKit 的栏在 Compose 之上，不能跟着主页图层下移。
-                host.showsNativeTabBar = nativeBottomBar && !showOnboarding && expandedCardRequest == null
+                host.showsNativeTabBar = nativeBottomBar && expandedCardRequest == null
                 host.isTabletLayout = isTablet
                 host.isDark = statusDark
                 // Swift 侧读这些值自行施加同一套开洞变换
@@ -693,8 +685,7 @@ fun CourseScheduleApp(
                 host.scheduleLibraryTransitionActive = switchPreparingLayer || switchAnimRunning ||
                         switchPendingReverse || (showSwitchSchedule && switchExiting)
                 host.showsNativeHeader = nativeBottomBar && !isTablet && !isWindowCutoutActive &&
-                        !showCustomizePage && (!showSwitchSchedule || switchExiting) &&
-                        !showOnboarding
+                        !showCustomizePage && (!showSwitchSchedule || switchExiting)
                 // 外观页不清空原生顶栏：宿主按 cutoutScale 施加同一变换，右上角菜单同步移动缩小
                 host.keepsNativeHeaderDuringCutout = nativeBottomBar && !isTablet &&
                         (showCustomizePage || isWindowCutoutActive)
@@ -723,26 +714,7 @@ fun CourseScheduleApp(
     with(state) {
         // 开洞编辑器要露出下层真实主内容，外壳垫不透明深底
         val shellBackground = if (showCustomizePage) Color(0xFF1A1A1A) else NexioTheme.colorScheme.surface
-        // 首启预热遮罩：盖住强制出场的今日按钮，预热结束后淡出露出真实界面。
-        val warmupMaskTarget = HwuiShaderWarmup.pending && mainContentReady && !showOnboarding
-        val warmupMaskAlpha = remember {
-            Animatable(if (warmupMaskTarget) 1f else 0f)
-        }
-        LaunchedEffect(warmupMaskTarget) {
-            if (warmupMaskTarget) {
-                warmupMaskAlpha.snapTo(1f)
-            } else if (warmupMaskAlpha.value > 0f) {
-                warmupMaskAlpha.animateTo(
-                    0f,
-                    tween(durationMillis = 320, easing = FastOutSlowInEasing),
-                )
-            }
-        }
-        val enterClipShape = remember(screenCornerRadius, densityProvider) {
-            if (screenCornerRadius.maxRadius > 0f) screenCornerRadius.toShape(densityProvider) else null
-        }
-        val activeEnterShape = if (mainEnterClipActive) enterClipShape else null
-        Box(modifier = Modifier.fillMaxSize().background(shellBackground, activeEnterShape ?: RectangleShape)) {
+        Box(modifier = Modifier.fillMaxSize().background(shellBackground)) {
             // 材质档位进 remember key：切档当场重算，否则卡片模糊/折射需重启才生效
             val materialLevel = AppMaterialSettings.level
             val materialNone = materialLevel == AppMaterialSettings.NONE
@@ -888,95 +860,34 @@ fun CourseScheduleApp(
                 enabled = !materialNone,
             )
 
-            if (mainContentReady) {
-                val preload = if (!mainContentLoaded) {
-                    // alpha 为 0 时平台可能跳过绘制，用非空布局和下一帧放行，不依赖 draw 回调。
-                    val placed = remember { CompletableDeferred<Unit>() }
-                    LaunchedEffect(placed) {
-                        placed.await()
-                        withFrameNanos { }
-                        mainContentLoaded = true
-                    }
-                    Modifier.onPlaced {
-                        if (it.size.width > 0 && it.size.height > 0) placed.complete(Unit)
-                    }
-                } else Modifier
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .then(preload)
-                        // 放大阶段还需在固定的屏幕边界裁一次。
-                        .then(if (activeEnterShape != null) Modifier.clip(activeEnterShape) else Modifier)
-                        .graphicsLayer {
-                            // 仅在不透明完成页下面预绘一帧，随后藏到用户点击「开始使用」。
-                            alpha = if (mainContentLoaded) mainEnterAlpha else 1f
-                            scaleX = mainEnterScale
-                            scaleY = mainEnterScale
-                            // 弹簧缩到 1 以下时圆角随内容走，直接复用缩放层裁切。
-                            if (activeEnterShape != null) {
-                                shape = activeEnterShape
-                                clip = true
-                            }
-                        },
-                ) {
-                    CompositionLocalProvider(
-                        LocalMorphSourceExclusions provides morphSourceExclusions,
-                    ) {
-                        GlassMeltGroup(modifier = Modifier.fillMaxSize()) {
-                            CourseScheduleAppMainContent(
-                                state = state,
-                                displayAppearance = displayAppearance,
-                                chromeBackdrop = mainContentBackdrop,
-                                liquidGlassRecordKey = liquidGlassRecordKey,
-                                pageMustRecord = pageMustRecord,
-                                wallpaperImage = wallpaperBitmap,
-                                originalWallpaperImage = originalWallpaperBitmap,
-                                softGlassSurface = scheduleGlassSurface,
-                            )
-                        }
-                        // 浮层和主界面分别注册，避免跨层的节点参与融合。
-                        GlassMeltGroup(modifier = Modifier.fillMaxSize()) {
-                            CourseScheduleAppOverlayLayers(
-                                state = state,
-                                displayAppearance = displayAppearance,
-                                isEntryAnimating = showSwitchSchedule && switchAnimForward && switchAnimRunning,
-                                scheduleGlassStyle = scheduleGlassStyle,
-                                softGlassSurface = scheduleGlassSurface,
-                            )
-                        }
-                    }
+            CompositionLocalProvider(
+                LocalMorphSourceExclusions provides morphSourceExclusions,
+            ) {
+                GlassMeltGroup(modifier = Modifier.fillMaxSize()) {
+                    CourseScheduleAppMainContent(
+                        state = state,
+                        displayAppearance = displayAppearance,
+                        chromeBackdrop = mainContentBackdrop,
+                        liquidGlassRecordKey = liquidGlassRecordKey,
+                        pageMustRecord = pageMustRecord,
+                        wallpaperImage = wallpaperBitmap,
+                        originalWallpaperImage = originalWallpaperBitmap,
+                        softGlassSurface = scheduleGlassSurface,
+                    )
+                }
+                // 浮层和主界面分别注册，避免跨层的节点参与融合。
+                GlassMeltGroup(modifier = Modifier.fillMaxSize()) {
+                    CourseScheduleAppOverlayLayers(
+                        state = state,
+                        displayAppearance = displayAppearance,
+                        isEntryAnimating = showSwitchSchedule && switchAnimForward && switchAnimRunning,
+                        scheduleGlassStyle = scheduleGlassStyle,
+                        softGlassSurface = scheduleGlassSurface,
+                    )
                 }
             }
 
-            // 预热遮罩绘制阶段读取 alpha，淡出时只触发重绘，不重组整个主界面。
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .drawBehind {
-                        val alpha = warmupMaskAlpha.value
-                        if (alpha > 0f) drawRect(color = shellBackground, alpha = alpha)
-                    }
-            )
-
-            // 首启引导盖在最上层，隐私同意在其中完成。
-            if (showOnboarding) {
-                OnboardingFlow(
-                    onFinish = {
-                        showOnboarding = false
-                        onboardingFinishing = false
-                    },
-                    onFinishStart = {
-                        if (supportsWebImport && importPromptState == "new") {
-                            saveImportPromptState(if (viewModel.courses.value.isEmpty()) "pending" else "handled")
-                        }
-                        // 和退场同一拍打开圆角，不等 LaunchedEffect
-                        mainEnterClipActive = true
-                        onboardingFinishing = true
-                    },
-                    onReachedFinishPage = { mainContentReady = true },
-                    mainContentLoaded = mainContentLoaded,
-                )
-            } else if (privacyConsented && supportsWebImport && importPromptState == "pending") {
+            if (showImportPrompt && importPromptState == "pending") {
                 FirstImportPrompt(
                     onImportNow = {
                         if (importPromptState == "pending") {

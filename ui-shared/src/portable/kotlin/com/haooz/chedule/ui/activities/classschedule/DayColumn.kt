@@ -1528,7 +1528,7 @@ fun SpecialBandOverlay(
     val cornerRadius = if (isTablet) cardCornerRadius * 1.3f else cardCornerRadius
     val isOngoing = rememberIsOngoing(startTime, endTime)
     val backgroundColor = when {
-        hasWallpaper -> ScheduleWallpaperColors.backing
+        hasWallpaper -> Color.Transparent
         isOngoing -> scheduleAccentColor().copy(alpha = (0.16f * alphaFactor).coerceIn(0f, 1f))
         isDark -> Color.White.copy(alpha = (0.06f * alphaFactor).coerceIn(0f, 1f))
         else -> Color.Black.copy(alpha = (0.04f * alphaFactor).coerceIn(0f, 1f))
@@ -1586,15 +1586,17 @@ fun SpecialBandOverlay(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 2.dp, vertical = 2.dp)
-                .drawBehind {
-                    drawPath(
-                        path = Path().addContinuousRoundRect(
-                            width = size.width, height = size.height,
-                            cornerRadius = cornerRadius.dp.toPx(),
-                        ),
-                        color = backgroundColor,
-                    )
-                }
+                .then(
+                    if (hasWallpaper) Modifier else Modifier.drawBehind {
+                        drawPath(
+                            path = Path().addContinuousRoundRect(
+                                width = size.width, height = size.height,
+                                cornerRadius = cornerRadius.dp.toPx(),
+                            ),
+                            color = backgroundColor,
+                        )
+                    },
+                )
         ) {
             SpecialBandBody(
                 name = shownName,
@@ -1644,10 +1646,10 @@ private fun SpecialBandBody(
     }
     val dayCount = dayRange.size
     val itemShape = remember(cornerRadius) { ContinuousRoundedRectangle((cornerRadius * 0.8f).dp) }
-    val itemBackground = if (isDark || hasWallpaper) {
-        Color.White.copy(alpha = (0.06f * alphaFactor).coerceIn(0f, 1f))
-    } else {
-        Color.Black.copy(alpha = (0.06f * alphaFactor).coerceIn(0f, 1f))
+    val itemBackground = when {
+        hasWallpaper -> Color.Transparent
+        isDark -> Color.White.copy(alpha = (0.06f * alphaFactor).coerceIn(0f, 1f))
+        else -> Color.Black.copy(alpha = (0.06f * alphaFactor).coerceIn(0f, 1f))
     }
     val itemTextColor = if (isDark && !hasWallpaper) labelColor.copy(alpha = 0.78f) else labelColor
 

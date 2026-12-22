@@ -95,7 +95,14 @@ internal fun HyperOSWelcomeBackdrop(
     LaunchedEffect(engine, active, frozen) {
         if (!active || frozen) return@LaunchedEffect
         engine.resetClock()
-        while (true) withFrameNanos { frame = it }
+        // 流光独立于文字和按钮动画，以约 30 帧/秒更新低分辨率光场。
+        var nextFrame = 0L
+        while (true) withFrameNanos { now ->
+            if (now >= nextFrame) {
+                frame = now
+                nextFrame = now + 33_000_000L
+            }
+        }
     }
     Box(modifier) {
         Canvas(Modifier.fillMaxSize()) {

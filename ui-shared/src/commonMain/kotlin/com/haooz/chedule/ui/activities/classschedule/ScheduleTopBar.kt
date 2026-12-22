@@ -1,6 +1,5 @@
 package com.haooz.chedule.ui.activities.classschedule
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -197,7 +196,7 @@ fun ScheduleTopBar(
     // 本页唯一材质状态：渐变遮罩与按钮玻璃读同一个实例
     val material = rememberTopBarMaterialState(scrollBehavior)
 
-    // 保留顶栏的手势接管范围。壁纸模式用一层静态渐变代替全宽实时多重采样。
+    // 透明顶栏仍保留原有的手势接管范围。
     val topBarModifier = if (mainTabSwipe != null) {
         Modifier.topBarPageDrag(
             state = mainTabSwipe,
@@ -329,8 +328,7 @@ fun ScheduleTopBar(
             Spacer(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(topBarHeight)
-                    .background(ScheduleWallpaperColors.headerScrim),
+                    .height(topBarHeight),
             )
             topBarContent()
         }

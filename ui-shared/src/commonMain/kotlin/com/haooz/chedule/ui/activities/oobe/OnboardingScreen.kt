@@ -43,17 +43,14 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -108,7 +105,6 @@ import com.haooz.chedule.uishared.resources.Res
 import com.haooz.softglass.backdrop.GlassBackdrop
 import com.haooz.softglass.backdrop.backdrops.layerBackdrop
 import com.haooz.softglass.backdrop.backdrops.rememberLayerBackdrop
-import com.haooz.softglass.platform.isRenderEffectSupported
 import io.github.alexzhirkevich.compottie.Lottie
 import io.github.alexzhirkevich.compottie.LottieCompositionSpec
 import io.github.alexzhirkevich.compottie.rememberLottieComposition
@@ -301,10 +297,8 @@ internal fun OnboardingLanguageScreen(
  * 设置页：协议与声明 → 基础设置 → 完成页；页内切换与平板主 tab 同套参数（新旧两页交叉缩放、淡变、模糊）。
  * @param finishing 退场期间冻结完成页光场和玻璃采样
  * @param onFinishRequest 点击「开始使用」，退场动画由宿主统一处理
- * @param onReachedFinishPage 完成页入场结束后回调，宿主据此开始加载主界面
  * @param settled 形变是否已落定；落定前底部按钮不可点
  * @param playLottie 顶部插图是否可以开播：跟随形变进度提前放行，不必等整段动画落定
- * @param mainContentLoaded 主界面是否已加载完成，完成页的「开始使用」等它加载完才出现
  */
 @Composable
 internal fun OnboardingSetupScreen(
@@ -312,10 +306,8 @@ internal fun OnboardingSetupScreen(
     onBack: () -> Unit,
     finishing: Boolean,
     onFinishRequest: () -> Unit,
-    onReachedFinishPage: () -> Unit = {},
     settled: Boolean = true,
     playLottie: Boolean = true,
-    mainContentLoaded: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     // 页序固定，索引仍在这里夹一次，避免越界
@@ -344,23 +336,7 @@ internal fun OnboardingSetupScreen(
             tween(TabletTabTransitionSpec.DURATION_MS, easing = FastOutSlowInEasing),
         )
         fromStep = -1
-        if (finishIncoming) {
-            // 先让完成页落定、撤掉旧页，再把下一帧交给主页预加载。
-            withFrameNanos { }
-            onReachedFinishPage()
-        }
     }
-
-    val blurSupported = remember { isRenderEffectSupported() }
-
-    // 完成页的按钮要等主界面加载完；其它页的按钮跟内容一起淡入，不必等形变落定
-    // （contentAlpha 在形变 60% 就满，等落定会先亮着文字、再单独冒一个按钮出来）
-    val buttonVisible = current.kind != OobeKind.Finish || mainContentLoaded
-    val buttonAlpha by animateFloatAsState(
-        targetValue = if (buttonVisible) 1f else 0f,
-        animationSpec = tween(320),
-        label = "oobePrimaryButtonAlpha",
-    )
 
     // 隐私政策在本层内就地展开，不走宿主路由，避免返回键被两处处理。
     var policyPresent by remember { mutableStateOf(false) }
@@ -435,15 +411,14 @@ internal fun OnboardingSetupScreen(
             state.materialLevel,
         )
     }
-    // 切页动画在绘制期推进，按上一帧的进度判断变化即可在落定帧补录；
-    // 完成页的流光与字标常驻逐帧，只有它需要一直录
-    val dropdownMustRecord: () -> Boolean = remember(stepProgress, finishIncoming) {
+    // 设置项切换时补录采样层；完成页的背景光效不需要每帧重录。
+    val dropdownMustRecord: () -> Boolean = remember(stepProgress) {
         var lastProgress = Float.NaN
         {
             val p = stepProgress.value
             val moved = p != lastProgress
             lastProgress = p
-            finishIncoming || moved
+            moved
         }
     }
 
@@ -546,7 +521,6 @@ internal fun OnboardingSetupScreen(
                                     backdrop = dropdownBackdrop,
                                     old = true,
                                     progress = { stepProgress.value },
-                                    blurSupported = blurSupported,
                                     // 与当前页共用同一条开播时机（形变到 1/3 行程即可）
                                     playLottie = playLottie,
                                     onOpenPrivacyPolicy = { openPolicy() },
@@ -558,7 +532,6 @@ internal fun OnboardingSetupScreen(
                                 backdrop = dropdownBackdrop,
                                 old = false,
                                 progress = { stepProgress.value },
-                                blurSupported = blurSupported,
                                 playLottie = playLottie,
                                 onOpenPrivacyPolicy = { openPolicy() },
                             )
@@ -607,20 +580,13 @@ internal fun OnboardingSetupScreen(
                     backdrop = dropdownBackdrop,
                     // 按钮在形变途中就露出来了，但那时页面还没铺满、下层语言页也点得到，
                     // 所以要等落定才可点
-                    enabled = settled && buttonVisible &&
+                    enabled = settled &&
                         (current.kind != OobeKind.Terms || state.agreed),
                     // 「开始使用」：白色填充 + 黑色文字
                     primary = true,
                     fillColor = if (current.kind == OobeKind.Finish) Color.White else null,
                     textColor = if (current.kind == OobeKind.Finish) Color(0xFF000000) else null,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        // 完成页等主界面加载完再轻微上浮淡入；其它页 alpha 早已是 1，
-                        // 跟着外层 contentAlpha 一起露脸
-                        .graphicsLayer {
-                            alpha = buttonAlpha
-                            translationY = (1f - buttonAlpha) * 10.dp.toPx()
-                        },
+                    modifier = Modifier.align(Alignment.BottomCenter),
                     onClick = {
                         if (current.kind == OobeKind.Finish) {
                             onFinishRequest()
@@ -702,7 +668,6 @@ private fun OobeStepPage(
     backdrop: GlassBackdrop,
     old: Boolean,
     progress: () -> Float,
-    blurSupported: Boolean,
     playLottie: Boolean,
     onOpenPrivacyPolicy: () -> Unit,
 ) {
@@ -720,13 +685,6 @@ private fun OobeStepPage(
                 val scale = if (old) 1f + (min - 1f) * p else min + (1f - min) * p
                 scaleX = scale
                 scaleY = scale
-                val blurDp = TabletTabTransitionSpec.MAX_BLUR_DP * if (old) p else (1f - p)
-                renderEffect = if (blurSupported && blurDp > 0.01f) {
-                    val blurPx = blurDp.dp.toPx()
-                    BlurEffect(null, blurPx, blurPx, TileMode.Clamp)
-                } else {
-                    null
-                }
             },
     ) {
         OobeStepContent(step, state, backdrop, playLottie, onOpenPrivacyPolicy)

@@ -1,8 +1,6 @@
 package com.haooz.chedule
 
 import android.app.Application
-import android.content.pm.ApplicationInfo
-import android.webkit.WebView
 import android.widget.Toast
 import androidx.compose.ui.graphics.asAndroidBitmap
 import com.haooz.chedule.calendar.AgendaCalendarSync
@@ -30,7 +28,6 @@ import com.haooz.chedule.i18n.LanguageStore
 import com.haooz.chedule.platform.AndroidScheduleEffects
 import com.haooz.chedule.reminder.CourseReminderHelper
 import com.haooz.chedule.shizuku.ShizukuManager
-import com.haooz.chedule.ui.glass.HwuiShaderWarmup
 import com.haooz.chedule.ui.utils.AppMaterialSettings
 import com.haooz.chedule.ui.utils.CrashLogHelper
 import com.haooz.chedule.ui.utils.FeatureLog
@@ -40,12 +37,10 @@ import com.haooz.chedule.wearable.WearableScheduleSync
 import com.haooz.chedule.widget.WidgetMonetColors
 import com.haooz.softglass.glass.SoftGlassBackdropAccelerator
 import java.io.File
-import java.util.concurrent.Callable
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * 应用入口：存储初始化与平台能力接线。
@@ -79,7 +74,6 @@ class NexioApplication : Application() {
         initWearableSync()
         armReminderAndWidgetChain()
         installAgendaCalendarBridge()
-        enableWebViewRemoteDebugging()
     }
 
     private fun initStorage() {
@@ -142,15 +136,11 @@ class NexioApplication : Application() {
         val wallpaperBackend = AndroidWallpaperBackend()
         WallpaperStore.backend = wallpaperBackend
 
-        val wallpaperPreload = Executors.newSingleThreadExecutor { runnable ->
-            Thread(runnable, "nexio-wallpaper-preload")
-        }.submit(Callable {
-            ignoreFailure { ScheduleAppearance.installCampusWallpaper() }
-            AppearanceStore.currentStyle()
-            runCatching { wallpaperBackend.loadNow() }.getOrNull()
-        })
-        WallpaperStore.synchronousLoader = {
-            runCatching { wallpaperPreload.get(3, TimeUnit.SECONDS) }.getOrNull()
+        WallpaperStore.initialLoader = {
+            withContext(Dispatchers.IO) {
+                ignoreFailure { ScheduleAppearance.installCampusWallpaper() }
+                runCatching { wallpaperBackend.loadNow() }.getOrNull()
+            }
         }
     }
 
@@ -175,7 +165,7 @@ class NexioApplication : Application() {
         )
     }
 
-    /** 覆盖安装后的首次启动清理 HWUI 着色器 / 管线缓存，并在磁盘无有效缓存时标记首启预热。 */
+    /** 覆盖安装后的首次启动清理不兼容的 HWUI 着色器缓存。 */
     private fun clearHwuiShaderCacheOnAppUpdate() {
         ignoreFailure {
             val info = packageManager.getPackageInfo(packageName, 0)
@@ -191,18 +181,8 @@ class NexioApplication : Application() {
                 }
                 prefs.edit().putString(KEY_HWUI_CACHE_TOKEN, token).apply()
             }
-            HwuiShaderWarmup.pending = !hasHwuiCache(cacheDirs)
         }
     }
-
-    /** 磁盘上存在达到最小有效体积的 HWUI 缓存时才认为本次冷启动无需预热。 */
-    private fun hasHwuiCache(cacheDirs: List<File>): Boolean =
-        cacheDirs.any { dir ->
-            HWUI_SHADER_CACHE_FILES.any { name ->
-                val file = File(dir, name)
-                file.isFile && file.length() >= MIN_HWUI_CACHE_BYTES
-            }
-        }
 
     /**
      * 日程与系统日历的桥接。
@@ -216,16 +196,6 @@ class NexioApplication : Application() {
         AgendaCalendarBridge.upsertEvent = { item -> AgendaCalendarSync.upsert(app, item) }
         AgendaCalendarBridge.deleteEvent = { id -> AgendaCalendarSync.delete(app, id) }
         AgendaCalendarBridge.clearAllEvents = { AgendaCalendarSync.clearAll(app) }
-    }
-
-    /** 仅 debuggable 包开启 WebView 远程调试（chrome://inspect）。 */
-    private fun enableWebViewRemoteDebugging() {
-        ignoreFailure {
-            val debuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-            if (debuggable) {
-                WebView.setWebContentsDebuggingEnabled(true)
-            }
-        }
     }
 
     /** 手表课表推送：启动时注册，课程变更后触发同步。 */
@@ -255,13 +225,12 @@ class NexioApplication : Application() {
         CoroutineScope(Dispatchers.IO).launch {
             HOT_NAMESPACES.forEach { name -> ignoreFailure { AppStorage.store(name) } }
 
+            ignoreFailure { AppearanceStore.currentStyle() }
             val repository = CourseRepository.getInstance()
 
-            // 课程读取预热，避免首屏组合时再走一遍首次加载。
+            // 首屏只需要当前课表；其他课表在切换时读取。
             runCatching {
-                repository.getScheduleNames().forEach { schedule ->
-                    ignoreFailure { repository.getCoursesForSchedule(schedule) }
-                }
+                repository.getCoursesForSchedule(repository.getCurrentScheduleId())
             }.onFailure { NexioLog.w(TAG, "课程预热失败（首屏会再读一次）", it) }
 
             // 课表设置预热：周次 / 开学日 / 作息 / 重组规则。
@@ -308,9 +277,6 @@ class NexioApplication : Application() {
             "com.android.skia.shaders_cache",
             "com.android.skia.pipelines_cache",
         )
-
-        /** 小于此体积视为空缓存 / 残缺缓存；观测到的有效主界面缓存约 440 KB。 */
-        const val MIN_HWUI_CACHE_BYTES = 64L * 1024
 
         /**
          * 启动路径会命中的存储命名空间。

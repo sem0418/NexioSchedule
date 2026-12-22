@@ -18,12 +18,7 @@ class AndroidWallpaperBackend : WallpaperBackend {
         return ScheduleAppearance.loadWallpaper()?.asImageBitmap()
     }
 
-    /**
-     * 同步取壁纸，供首帧使用（注入到 `WallpaperStore.synchronousLoader`）。
-     *
-     * 与 [decode] 同一条链路（降采样 + LruCache），只是不走协程：首帧前必须拿到，
-     * 否则首帧只有底色，等异步加载完再跳成用户设定。
-     */
+    /** 由宿主在 IO 线程加载当前壁纸，复用降采样与位图缓存。 */
     fun loadNow(): ImageBitmap? = ScheduleAppearance.loadWallpaper()?.asImageBitmap()
 
     override suspend fun encode(image: ImageBitmap, quality: Int): ByteArray? {

@@ -617,23 +617,21 @@ class CourseScheduleAppState {
             wallpaperBlur = AppearanceStore.getWallpaperBlur()
         )
 
-    /**
-     * 首帧搭配：壁纸位图 + 参数一起读，必须在画 UI 之前调用（见 `CourseScheduleApp`）。
-     *
-     * 壁纸由宿主在 Application 阶段就后台解码好（[WallpaperStore.synchronousLoader]），
-     * 这里只是取结果；没赶上才等它剩下的时间。没有壁纸/平台没提供通道时就是无壁纸搭配。
-     */
+    /** 建立首帧的外观状态，支持宿主在后台补入壁纸。 */
     fun ensureInitialCombination() {
         if (combinations.isNotEmpty()) return
         val bitmap = WallpaperStore.currentImageBitmap()
             ?: WallpaperStore.synchronousLoader?.invoke()?.also { WallpaperStore.setCached(it) }
-        installInitialCombination(bitmap)
+        applyInitialCombination(buildCombination(bitmap))
     }
 
-    /** 装上首个搭配并把壁纸变换摆到当前屏。 */
-    fun installInitialCombination(bitmap: ImageBitmap?) {
-        if (combinations.isNotEmpty()) return
-        val comb = buildCombination(bitmap)
+    fun applyInitialWallpaper(bitmap: ImageBitmap) {
+        if (wallpaperBitmap != null || WallpaperStore.currentImageBitmap() != null) return
+        WallpaperStore.setCached(bitmap)
+        applyInitialCombination(buildCombination(bitmap))
+    }
+
+    private fun applyInitialCombination(comb: ScheduleCombination) {
         // 单搭配恒为下标 0
         combinations = listOf(comb)
         currentCombinationIndex = 0
