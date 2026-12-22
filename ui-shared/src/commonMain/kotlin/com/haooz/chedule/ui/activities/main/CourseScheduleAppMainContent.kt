@@ -164,6 +164,8 @@ import com.haooz.softglass.backdrop.backdrops.layerBackdrop
 import com.haooz.softglass.backdrop.drawBackdrop
 import com.haooz.softglass.backdrop.effects.colorControls
 import com.haooz.softglass.melt.glassTransform
+import com.haooz.chedule.ui.utils.isAnimationBlurEnabled
+import com.haooz.chedule.ui.utils.isAndroidPlatform
 import com.haooz.softglass.platform.isRenderEffectSupported
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -209,9 +211,11 @@ internal fun CourseScheduleAppMainContent(
                 settingsCardSnapshot = null
             }
         }
-        val immersiveRouter = LocalAppRouter.current
+        val settingsRouter = LocalAppRouter.current
+        // Android 复用普通页面转场，打开设置时无需截取首页及设置按钮快照。
+        val morphSettings = !isAndroidPlatform && !immersiveUi
         val openSettingsEntry: () -> Unit = {
-            if (immersiveUi) immersiveRouter.navigate(AppRoute.Settings) else openSettingsMorph()
+            if (morphSettings) openSettingsMorph() else settingsRouter.navigate(AppRoute.Settings)
         }
         val mainTabSwipe: PageSwitchState? =
             if (useVerticalMainPager || isShiftMode || mainPagerPageCount <= 1) {
@@ -427,16 +431,16 @@ internal fun CourseScheduleAppMainContent(
         }
 
         // 是否需要给主内容层挂离屏合成/圆角裁切，只看几何变换
-        val mainLayerNeeded by remember {
+        val transitionBlur = isAnimationBlurEnabled
+        val mainLayerNeeded by remember(transitionBlur) {
             derivedStateOf {
                 isCustomizeExiting ||
                         isWindowCutoutActive ||
                         showSwitchSchedule ||
                         showCustomizePage ||
-                        shortcutMenuBlurRadius.value > 0.01f ||
-                        // 宿主接管模糊时该半径不产生 renderEffect，别为此白开全屏离屏层
-                        (managePageBlurRadius.value > 0.01f &&
-                                hostNavigation?.ownsDetailBackdropBlur != true) ||
+                        (transitionBlur && (shortcutMenuBlurRadius.value > 0.01f ||
+                                (managePageBlurRadius.value > 0.01f &&
+                                        hostNavigation?.ownsDetailBackdropBlur != true))) ||
                         cutoutMainScale.value != 1f ||
                         customizeExitScale.value != 1f ||
                         sheetOffsetY.value != 0f
@@ -448,9 +452,8 @@ internal fun CourseScheduleAppMainContent(
                 .then(
                     if (mainLayerNeeded) {
                         Modifier.graphicsLayer {
-                            val blurAnim = currentBackdropBlurDp()
-                            // Android 12+ 才支持 renderEffect，低版本退化为无模糊
-                            renderEffect = if (blurAnim > 0.01f && isRenderEffectSupported()) {
+                            val blurAnim = if (transitionBlur) currentBackdropBlurDp() else 0f
+                            renderEffect = if (blurAnim > 0.01f) {
                                 // 外层同名 Density 会遮蔽隐式 receiver，不能用 blurAnim * density
                                 val blurPx = blurAnim.dp.toPx()
                                 BlurEffect(null, blurPx, blurPx, TileMode.Clamp)
@@ -686,15 +689,16 @@ internal fun CourseScheduleAppMainContent(
                                             isShiftMode = isShiftMode,
                                             selectedTab = selectedTab,
                                             onTabSelected = onMainTabSelected,
-                                            // 设置临时改为从圆钮 morph 进全屏页，不再走路由滑动
-                                            onOpenSettings = { openSettingsMorph() },
-                                            onSettingsBounds = { settingsButtonRect = it },
+                                            onOpenSettings = openSettingsEntry,
+                                            onSettingsBounds = if (morphSettings) {
+                                                { bounds -> settingsButtonRect = bounds }
+                                            } else null,
                                             pressFrozen = { settingsPressFrozen },
                                             liquidGlassBackdrop = chromeBackdrop,
-                                            settingsLayer = settingsButtonLayer,
+                                            settingsLayer = if (morphSettings) settingsButtonLayer else null,
                                             // 按冻结后、进形变前那一帧才录按钮本体
                                             recordSettingsSnapshot = {
-                                                settingsPressFrozen && !settingsMorphActive
+                                                morphSettings && settingsPressFrozen && !settingsMorphActive
                                             },
                                         )
                                     }
@@ -2117,7 +2121,7 @@ private fun TabletMainTabPages(
                                 scaleY = s
                                 val blurDp = TabletTabTransitionSpec.MAX_BLUR_DP *
                                         if (old) p else (1f - p)
-                                renderEffect = if (blurDp > 0.01f && isRenderEffectSupported()) {
+                                renderEffect = if (isAnimationBlurEnabled && blurDp > 0.01f) {
                                     val blurPx = blurDp.dp.toPx()
                                     BlurEffect(null, blurPx, blurPx, TileMode.Clamp)
                                 } else null

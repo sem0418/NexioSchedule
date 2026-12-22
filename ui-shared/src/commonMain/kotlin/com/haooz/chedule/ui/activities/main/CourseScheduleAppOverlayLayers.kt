@@ -141,7 +141,7 @@ import com.haooz.softglass.glass.SOFT_GLASS_LIVE_SHADER
 import com.haooz.softglass.glass.SoftGlassStyle
 import com.haooz.softglass.glass.ThemeFill
 import com.haooz.softglass.glass.applySoftGlass
-import com.haooz.softglass.platform.isRenderEffectSupported
+import com.haooz.chedule.ui.utils.isAnimationBlurEnabled
 import com.haooz.softglass.shape.ContinuousCapsule
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -1443,7 +1443,7 @@ internal fun BoxScope.CourseScheduleAppOverlayLayers(
         if (settingsMorphActive) {
             val exitDensity = LocalDensity.current
             val exitBlurPx = with(exitDensity) { OOBE_EXIT_BLUR_DP.dp.toPx() }
-            val exitBlurSupported = remember { isRenderEffectSupported() }
+            val exitBlurSupported = isAnimationBlurEnabled
             // 退场缩小时按屏幕圆角裁切，四角跟屏幕形状对齐（与 OOBE 收尾一致）
             val exitScreenCorners = rememberScreenCornerRadiiPx()
             val exitClipShape = remember(exitScreenCorners, exitDensity) {
@@ -1459,10 +1459,10 @@ internal fun BoxScope.CourseScheduleAppOverlayLayers(
                         shrink = { settingsBackgroundScale.value },
                         modifier = Modifier.fillMaxSize(),
                         backgroundColor = NexioTheme.colorScheme.surface,
-                        blurRadiusPx = { settingsPageBlurRadius.value * densityProvider.density },
+                        blurRadiusPx = { if (exitBlurSupported) settingsPageBlurRadius.value * densityProvider.density else 0f },
                     )
                 }
-                // 普通退出：复刻 OOBE 收尾 —— 缩到 0.8、叠 8dp 模糊、SinOut 淡出
+                // 普通退出保留缩放和 SinOut 淡出。
                 Box(
                     modifier = Modifier
                         .fillMaxSize()

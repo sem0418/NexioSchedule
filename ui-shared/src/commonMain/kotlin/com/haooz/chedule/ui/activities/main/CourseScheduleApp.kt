@@ -138,7 +138,7 @@ fun CourseScheduleApp(
     remember { AppLanguage.init(LanguageStore.load()) }
 
     // 未同意隐私政策则走引导；宿主翻转该参数可触发全员重新同意。
-    var showOnboarding by remember { mutableStateOf(!privacyConsented) }
+    var showOnboarding by rememberSaveable { mutableStateOf(!privacyConsented) }
     val onboardingPrefs = remember { AppStorage.store("scmc_onboarding") }
     var importPromptState by remember {
         mutableStateOf(onboardingPrefs.getString("initial_import_prompt", "new"))

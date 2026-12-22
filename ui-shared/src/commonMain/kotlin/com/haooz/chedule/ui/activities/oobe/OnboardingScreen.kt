@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -37,11 +38,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +73,7 @@ import com.haooz.chedule.data.platform.PrivacyConsent
 import com.haooz.chedule.data.repo.CourseRepository
 import com.haooz.chedule.data.storage.AppStorage
 import com.haooz.chedule.i18n.AppLanguage
+import com.haooz.chedule.i18n.AppLang
 import com.haooz.chedule.i18n.ChromeStr
 import com.haooz.chedule.i18n.CommonStr
 import com.haooz.chedule.i18n.L10n
@@ -118,6 +122,9 @@ import com.haooz.nexioui.checkbox.CheckboxDefaults
 import com.haooz.nexioui.dropdown.DropdownEntry
 import com.haooz.nexioui.dropdown.DropdownItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.RadioButton
+import com.haooz.nexioui.button.ButtonDefaults
+import com.haooz.nexioui.button.FlatTextButton
 import com.haooz.nexioui.scaffold.Scaffold
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.extended.ChevronBackward
@@ -635,6 +642,122 @@ internal fun OnboardingSetupScreen(
     }
 }
 
+private val CompactSetupSteps = listOf(LanguageStep) + SetupSteps
+private val SetupLanguages = listOf(
+    LanguagePref.ZH to OnboardingStr.chinese,
+    LanguagePref.ZH_TW to OnboardingStr.chineseTraditionalTw,
+    LanguagePref.ZH_HK to OnboardingStr.chineseTraditionalHk,
+    LanguagePref.JA to OnboardingStr.japanese,
+    LanguagePref.EN to OnboardingStr.english,
+)
+
+/** Android 校版引导只组合当前步骤，避免欢迎字标、光场和全屏快照抢占首帧。 */
+@Composable
+internal fun CompactOnboarding(onFinishStart: () -> Unit, onFinish: () -> Unit) {
+    var page by rememberSaveable { mutableIntStateOf(0) }
+    var policyOpen by rememberSaveable { mutableStateOf(false) }
+    var agreed by rememberSaveable { mutableStateOf(PrivacyConsent.consented.value) }
+    var finished by remember { mutableStateOf(false) }
+    val step = CompactSetupSteps[page]
+    val canGoBack = page in 1 until CompactSetupSteps.lastIndex
+    val goBack: () -> Unit = {
+        if (policyOpen) {
+            policyOpen = false
+        } else if (page in 1 until CompactSetupSteps.lastIndex) {
+            page--
+        }
+    }
+    NavigationBackHandlerFor(
+        enabled = policyOpen || canGoBack,
+        onBackCompleted = goBack,
+        onBackCancelled = {},
+    )
+    if (policyOpen) {
+        PolicyOverlay(onClose = goBack)
+        return
+    }
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(OobeBackgroundBrush)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(horizontal = oobeHorizontalPadding(24.dp)),
+        ) {
+            Box(Modifier.height(52.dp), contentAlignment = Alignment.CenterStart) {
+                if (canGoBack) {
+                    FlatTextButton(text = OnboardingStr.back(), onClick = goBack)
+                }
+            }
+
+            key(page) {
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Text(text = step.title(), fontSize = 30.sp, color = TitleColor, fontWeight = FontWeight.Bold)
+                    Text(text = step.desc(), fontSize = 16.sp, lineHeight = 24.sp, color = SummaryColor)
+
+                    when (step.kind) {
+                        OobeKind.Language -> {
+                            val current = when (AppLanguage.resolved) {
+                                AppLang.ZH -> LanguagePref.ZH
+                                AppLang.ZH_TW -> LanguagePref.ZH_TW
+                                AppLang.ZH_HK -> LanguagePref.ZH_HK
+                                AppLang.JA -> LanguagePref.JA
+                                AppLang.EN -> LanguagePref.EN
+                            }
+                            Card(insideMargin = PaddingValues(0.dp)) {
+                                SetupLanguages.forEach { (language, name) ->
+                                    OobeRow(
+                                        label = name(),
+                                        onClick = { selectLanguage(language) },
+                                        trailing = { RadioButton(selected = language == current, onClick = null) },
+                                    )
+                                }
+                            }
+                        }
+                        OobeKind.Terms -> {
+                            TermsCard(onOpenPrivacyPolicy = { policyOpen = true })
+                            TermsAgreeRow(agreed = agreed, onAgreedChange = { agreed = it })
+                        }
+                        OobeKind.Basic -> BasicSettingsCard(state = remember { OobeSetupState() }, backdrop = null)
+                        OobeKind.Finish -> Unit
+                    }
+                }
+            }
+
+            FlatTextButton(
+                text = if (step.kind == OobeKind.Finish) OnboardingStr.start() else OnboardingStr.next(),
+                colors = ButtonDefaults.textButtonColorsPrimary(),
+                enabled = !finished && (step.kind != OobeKind.Terms || agreed),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                onClick = click@{
+                    if (finished || CompactSetupSteps[page] !== step) return@click
+                    when (step.kind) {
+                        OobeKind.Terms -> {
+                            if (!agreed) return@click
+                            PrivacyConsent.setConsented()
+                            page++
+                        }
+                        OobeKind.Finish -> {
+                            finished = true
+                            onFinishStart()
+                            onFinish()
+                        }
+                        else -> page++
+                    }
+                },
+            )
+        }
+    }
+}
+
 /** 应用内《隐私政策》全文页，盖在引导之上；返回只关这一层。 */
 @Composable
 private fun PolicyOverlay(onClose: () -> Unit) {
@@ -759,7 +882,7 @@ private fun OobeFinishHero(
 @Composable
 private fun BasicSettingsCard(
     state: OobeSetupState,
-    backdrop: GlassBackdrop,
+    backdrop: GlassBackdrop?,
 ) {
     val appPrefs = remember { AppStorage.store(PREFS_APP) }
     val softTierAvailable = AppMaterialSettings.isGlassCapable()

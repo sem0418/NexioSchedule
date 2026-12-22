@@ -74,7 +74,7 @@ fun ScheduleBottomBar(
     onTabSelected: (Int) -> Unit,
     onOpenSettings: () -> Unit = {},
     /** 设置圆钮在根坐标系的矩形：进入设置页的 morph 从这里长出来。 */
-    onSettingsBounds: (Rect) -> Unit = {},
+    onSettingsBounds: ((Rect) -> Unit)? = null,
     /** 为 true 时冻结设置圆钮按压态，让 morph 快照拍静止按钮。 */
     pressFrozen: () -> Boolean = { false },
     liquidGlassBackdrop: GlassBackdrop? = null,
@@ -112,15 +112,17 @@ fun ScheduleBottomBar(
             .fillMaxWidth()
             .padding(bottom = bottomPadding)
             .height(BOTTOM_BAR_CIRCLE)
-            .onGloballyPositioned { coords ->
-                val bar = coords.boundsInRoot()
-                val circlePx = with(density) { BOTTOM_BAR_CIRCLE.toPx() }
-                val gapPx = with(density) { BOTTOM_BAR_GAP.toPx() }
-                val pillPx = bar.width * TAB_WIDTH_FRACTION * tabCount
-                val startX = (bar.width - (pillPx + gapPx + circlePx)) / 2f
-                val left = bar.left + startX + pillPx + gapPx
-                onSettingsBounds(Rect(left, bar.top, left + circlePx, bar.top + circlePx))
-            },
+            .then(
+                if (onSettingsBounds != null) Modifier.onGloballyPositioned { coords ->
+                    val bar = coords.boundsInRoot()
+                    val circlePx = with(density) { BOTTOM_BAR_CIRCLE.toPx() }
+                    val gapPx = with(density) { BOTTOM_BAR_GAP.toPx() }
+                    val pillPx = bar.width * TAB_WIDTH_FRACTION * tabCount
+                    val startX = (bar.width - (pillPx + gapPx + circlePx)) / 2f
+                    val left = bar.left + startX + pillPx + gapPx
+                    onSettingsBounds(Rect(left, bar.top, left + circlePx, bar.top + circlePx))
+                } else Modifier,
+            ),
     ) {
         val pillWidth = maxWidth * tabsWidthFraction
         // 居中按「胶囊 + 间距 + 圆钮」算；两块独立玻璃，不需要额外拖动余量

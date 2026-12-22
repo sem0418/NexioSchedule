@@ -49,7 +49,10 @@ import com.haooz.chedule.ui.utils.isAppDarkTheme
 import com.haooz.nexioui.motion.MirroredSnapshotBackdrop
 import com.haooz.nexioui.motion.rememberMorphSourceExclusions
 import com.haooz.chedule.ui.utils.PredictiveBackSettings
+import com.haooz.chedule.ui.components.text.LocalTextMotionInstant
 import com.haooz.chedule.ui.utils.ScreenCornerRadiiPx
+import com.haooz.chedule.ui.utils.isAndroidPlatform
+import com.haooz.nexioui.material.LocalMaterialNoneEnabled
 import com.haooz.nexioui.motion.TransitionLayerSnapshot
 import com.haooz.nexioui.motion.freezeSource
 import com.haooz.nexioui.motion.morphReopenOnCardTap
@@ -99,7 +102,16 @@ fun OnboardingFlow(
     // 玻璃按钮等组件读 LocalForcedDarkTheme：一起锁成浅色，避免深色偏好下变黑底
     CompositionLocalProvider(LocalForcedDarkTheme provides false) {
         AppNexioTheme(colors = lightColors) {
-            OnboardingFlowContent(onFinish, onFinishStart)
+            if (isAndroidPlatform) {
+                CompositionLocalProvider(
+                    LocalMaterialNoneEnabled provides true,
+                    LocalTextMotionInstant provides true,
+                ) {
+                    CompactOnboarding(onFinishStart = onFinishStart, onFinish = onFinish)
+                }
+            } else {
+                OnboardingFlowContent(onFinish, onFinishStart)
+            }
         }
     }
 }

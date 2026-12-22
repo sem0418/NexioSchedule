@@ -133,7 +133,7 @@ import com.haooz.softglass.glass.BarFill
 import com.haooz.softglass.glass.BrightLargeTone
 import com.haooz.softglass.glass.SOFT_GLASS_LIVE_SHADER
 import com.haooz.softglass.glass.applySoftGlass
-import com.haooz.softglass.platform.isRenderEffectSupported
+import com.haooz.chedule.ui.utils.isAnimationBlurEnabled
 import com.haooz.softglass.shape.ContinuousCapsule
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -837,7 +837,7 @@ fun SwitchScheduleScreen(
                             .graphicsLayer {
                                 val r = bottombarBlur.value
                                 val blurRadiusPx = if (r > 0.01f) r * density.density else 0f
-                                renderEffect = if (blurRadiusPx > 0f && isRenderEffectSupported()) {
+                                renderEffect = if (blurRadiusPx > 0f && isAnimationBlurEnabled) {
                                     BlurEffect(null, blurRadiusPx, blurRadiusPx, TileMode.Clamp)
                                 } else null
                             }

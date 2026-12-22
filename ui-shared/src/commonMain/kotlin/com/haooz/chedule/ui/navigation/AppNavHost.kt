@@ -5,7 +5,6 @@ import androidx.compose.ui.Modifier
 import com.haooz.chedule.ui.utils.PredictiveBackSettings
 import com.haooz.chedule.ui.utils.rememberScreenCornerRadiiPx
 import com.haooz.nexioui.navstack.NavStackDirection
-import com.haooz.nexioui.navstack.NavTransitionConfig
 import com.haooz.nexioui.navstack.NavTransitionState
 import com.haooz.nexioui.navstack.NexioNavStack
 
@@ -42,7 +41,7 @@ fun AppNavHost(
         transitionState = transitionState,
         // 转场中栈顶裁成屏幕圆角卡片；实测值来自各平台 actual，读不到退 20dp。
         screenCornerRadii = rememberScreenCornerRadiiPx(),
-        config = NavTransitionConfig.Default,
+        config = NAV_TRANSITION_CONFIG,
         onOverlayActivityChanged = onOverlayActivityChanged,
         onBack = { router.popBack() },
         predictiveBackEnabled = { PredictiveBackSettings.enabled },
