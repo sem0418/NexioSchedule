@@ -72,7 +72,7 @@ import com.haooz.chedule.data.util.nowLocalTime
 import com.haooz.chedule.i18n.CommonStr
 import com.haooz.chedule.i18n.SchedStr
 import com.haooz.chedule.ui.components.LocalGlassRedrawSignal
-import com.haooz.chedule.ui.components.LocalPageMountStage
+import com.haooz.chedule.ui.components.StagedCourseCards
 import com.haooz.chedule.ui.components.SoftGlassSurface
 import com.haooz.chedule.ui.components.rememberRevealPresence
 import com.haooz.chedule.ui.components.rememberScheduleRevealReplay
@@ -393,20 +393,6 @@ fun DayColumn(
             onAgendaClick = onAgendaClick,
         )
     }
-}
-
-/** 课卡层分批挂载：新页入窗时按列错开，躲开整页同帧组合的尖刺。 */
-@Composable
-private fun StagedCourseCards(threshold: Int, content: @Composable () -> Unit) {
-    val stage = LocalPageMountStage.current
-    if (stage != null) {
-        // 只在「是否放行」翻转时重组本列，不随挂载时钟每档都重来
-        val released by remember(stage, threshold) {
-            derivedStateOf { stage.value >= threshold }
-        }
-        if (!released) return
-    }
-    content()
 }
 
 // ── 日程卡层 ────────────────────────────────────────────────────────────────

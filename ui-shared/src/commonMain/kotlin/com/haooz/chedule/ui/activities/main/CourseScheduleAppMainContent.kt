@@ -1596,12 +1596,20 @@ internal fun CourseScheduleAppMainContent(
                                     }
                                 }
                             } else {
-                                // 手机切 tab：自绘平移，关闭手势
+                                // Android 首次只挂当前标签。发生切换后保留邻页，复用滚动状态。
+                                var retainNeighbor by remember(mainTabSwitchState) {
+                                    mutableStateOf(!isAndroidPlatform)
+                                }
+                                val showNeighbor = retainNeighbor || mainTabSwitchState.isAnimating
+                                LaunchedEffect(showNeighbor) {
+                                    if (showNeighbor) retainNeighbor = true
+                                }
                                 HorizontalPageSwitch(
                                     state = mainTabSwitchState,
                                     pageCount = mainPagerPageCount,
                                     modifier = mainPagerModifier,
                                     swipeEnabled = false,
+                                    beyondPageCount = if (showNeighbor) 1 else 0,
                                 ) { page -> mainPagerPageContent(page) }
                             }
                             if (tabletHosted) {
@@ -1659,7 +1667,7 @@ internal fun CourseScheduleAppMainContent(
                                 .padding(bottom = backToNowBottomPadding)
                                 .zIndex(20f)
                         ) {
-                            val bud by transition.animateFloat(
+                            val bud = transition.animateFloat(
                                 transitionSpec = {
                                     if (targetState == EnterExitState.Visible) {
                                         spring(
@@ -1677,8 +1685,9 @@ internal fun CourseScheduleAppMainContent(
                                 },
                                 label = "BackToNowBud"
                             ) { if (it == EnterExitState.Visible) 1f else 0f }
-                            val backToNowRecordKey = remember(bud, backToNowLabel) {
-                                listOf((bud.coerceIn(0f, 1.1f) * 100f).toInt(), backToNowLabel)
+                            val materialProgress = if (isAndroidPlatform) 1f else bud.value
+                            val backToNowRecordKey = remember(materialProgress, backToNowLabel) {
+                                listOf((materialProgress.coerceIn(0f, 1.1f) * 100f).toInt(), backToNowLabel)
                             }
                             Box(
                                 modifier = Modifier.then(
@@ -1692,9 +1701,9 @@ internal fun CourseScheduleAppMainContent(
                                 BackToNowFloatingButton(
                                     backdrop = chromeBackdrop,
                                     label = backToNowLabel,
-                                    budProgress = bud,
+                                    budProgress = materialProgress,
                                     modifier = Modifier.glassTransform {
-                                        val progress = bud.coerceIn(0f, 1.1f)
+                                        val progress = bud.value.coerceIn(0f, 1.1f)
                                         val scale = BACK_TO_NOW_BUD_SEED_SCALE +
                                             (1f - BACK_TO_NOW_BUD_SEED_SCALE) * progress
                                         transformOrigin = TransformOrigin(0.5f, 1.5f)

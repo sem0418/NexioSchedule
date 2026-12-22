@@ -8,14 +8,10 @@ import com.haooz.chedule.data.AndroidWallpaperBackend
 import com.haooz.chedule.data.NativePixels
 import com.haooz.chedule.data.ScheduleAppearance
 import com.haooz.chedule.data.WallpaperStore
-import com.haooz.chedule.data.appearance.AppearanceStore
-import com.haooz.chedule.data.holiday.HolidayManager
 import com.haooz.chedule.data.platform.AgendaCalendarBridge
 import com.haooz.chedule.data.platform.AppFiles
 import com.haooz.chedule.data.platform.AppInfo
 import com.haooz.chedule.data.platform.FileAppFile
-import com.haooz.chedule.data.platform.NexioLog
-import com.haooz.chedule.data.platform.PrivacyConsent
 import com.haooz.chedule.data.platform.ScheduleEffects
 import com.haooz.chedule.data.platform.initDeviceIdentity
 import com.haooz.chedule.data.platform.initToast
@@ -70,9 +66,6 @@ class NexioApplication : Application() {
         initLogging()
         WidgetMonetColors.installRefresh(this)
 
-        // 未完成首次引导时，首页数据留到用户进入首页后再读取。
-        if (PrivacyConsent.hasConsented()) warmUpStorage()
-        cleanupTransientFiles()
         initWearableSync()
         armReminderAndWidgetChain()
         installAgendaCalendarBridge()
@@ -97,12 +90,7 @@ class NexioApplication : Application() {
             ).show()
         }
 
-        // :core 无法读取 PackageManager，启动时注入版本号，否则上报的 app_version 会变成 "unknown"。
-        AppInfo.init(
-            runCatching {
-                packageManager.getPackageInfo(packageName, 0).versionName
-            }.getOrNull() ?: "unknown",
-        )
+        AppInfo.init(BuildConfig.VERSION_NAME)
 
         // :core 通过接口读文件和内置资源。
         AppFiles.init(
@@ -215,57 +203,25 @@ class NexioApplication : Application() {
     private fun armReminderAndWidgetChain() {
         CoroutineScope(Dispatchers.IO).launch {
             ignoreFailure { CourseReminderHelper.startReminderService(applicationContext) }
+            cleanupTransientFiles()
         }
     }
 
-    /** 启动预热：提前把热路径命名空间与首屏数据装入缓存，全部在 IO 线程执行。 */
-    private fun warmUpStorage() {
-        CoroutineScope(Dispatchers.IO).launch {
-            HOT_NAMESPACES.forEach { name -> ignoreFailure { AppStorage.store(name) } }
-
-            ignoreFailure { AppearanceStore.currentStyle() }
-            val repository = CourseRepository.getInstance()
-
-            // 首屏只需要当前课表；其他课表在切换时读取。
-            runCatching {
-                repository.getCoursesForSchedule(repository.getCurrentScheduleId())
-            }.onFailure { NexioLog.w(TAG, "课程预热失败（首屏会再读一次）", it) }
-
-            // 课表设置预热：周次 / 开学日 / 作息 / 重组规则。
-            runCatching {
-                repository.getTeachingWeekReorganizations()
-                repository.getTotalWeeks()
-                repository.getCurrentWeek()
-                repository.getClassStartTime()
-                repository.getCurrentSectionTimes()
-            }.onFailure { NexioLog.w(TAG, "课表设置预热失败（首屏会再读一次）", it) }
-
-            // 节假日按年反序列化开销较大，预热后可直接命中快照缓存。
-            runCatching {
-                HolidayManager.loadAllByYear()
-            }.onFailure { NexioLog.w(TAG, "节假日预热失败（首屏会再读一次）", it) }
-        }
-    }
-
-    /** 清理过期的分享卡片与检查更新 APK，避免 cache / files 无界膨胀。 */
+    /** 串行清理过期文件，避免启动时另起一条与课表读盘并发的任务。 */
     private fun cleanupTransientFiles() {
-        CoroutineScope(Dispatchers.IO).launch {
-            ignoreFailure {
-                val now = System.currentTimeMillis()
-                File(cacheDir, "share").listFiles()?.forEach { file ->
-                    val expired = now - file.lastModified() > DAY_MS
-                    if (file.isFile && file.name.startsWith("share_") && expired) {
-                        file.delete()
-                    }
+        ignoreFailure {
+            val now = System.currentTimeMillis()
+            File(cacheDir, "share").listFiles()?.forEach { file ->
+                val expired = now - file.lastModified() > DAY_MS
+                if (file.isFile && file.name.startsWith("share_") && expired) {
+                    file.delete()
                 }
-                // 更新 APK 按 latest_tag 保留完整包，不按 mtime 只留最新。
-                UpdateChecker.cleanupTransientApks(this@NexioApplication)
             }
+            UpdateChecker.cleanupTransientApks(this)
         }
     }
 
     private companion object {
-        const val TAG = "NexioApplication"
         const val DAY_MS = 24L * 60 * 60 * 1000
         const val HWUI_CACHE_PREFS = "hwui_shader_cache_reset"
         const val KEY_HWUI_CACHE_TOKEN = "cleared_for_version"
@@ -274,26 +230,6 @@ class NexioApplication : Application() {
         val HWUI_SHADER_CACHE_FILES = arrayOf(
             "com.android.skia.shaders_cache",
             "com.android.skia.pipelines_cache",
-        )
-
-        /**
-         * 启动路径会命中的存储命名空间。
-         *
-         * 提前放入 [AppStorage] 缓存，避免 Receiver / 小部件首次访问时在各线程重复加锁加载。
-         */
-        val HOT_NAMESPACES = arrayOf(
-            "appearance_settings",     // 壁纸变换 + 卡片参数
-            "course_schedule_prefs",   // 课程 / 设置
-            "app_preferences",         // 主界面开关
-            "course_reminder_prefs",   // 提醒开关
-            "app_theme_prefs",         // 主题模式
-            "countdown_state",         // 实况倒计时
-            "island_countdown_state",  // 超级岛状态
-            "island_countdown_state_test",
-            "reminder_sent_history",   // 提醒去重
-            "reminder_alarm_registry", // 闹钟 requestCode 登记
-            "day_change_state",
-            "crash_log_prefs",         // 崩溃日志录制状态
         )
     }
 }

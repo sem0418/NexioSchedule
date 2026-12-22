@@ -684,6 +684,10 @@ fun MainScheduleScreen(
 
         val agendaItems by viewModel.agendaItems.collectAsState()
         val agendaIndex = remember(agendaItems) { AgendaDateIndex(agendaItems) }
+        // 时间轴的纵向位置由所有周共享，自动对齐只在这个视图首次落到本周时执行。
+        val timelinePlaced = remember(currentScheduleId, scheduleViewMode, externalScrollState) {
+            mutableStateOf(externalScrollState.value != 0)
+        }
         WeekPagerHost(
             state = pageState,
             pageCount = totalWeeks,
@@ -720,6 +724,7 @@ fun MainScheduleScreen(
                 draggingSlotsState = draggingSlotsState,
                 touchState = touchState,
                 timelineDragProbe = timelineDragProbe,
+                timelinePlaced = timelinePlaced,
                 scrollInProgress = scheduleScrollInProgress,
                 glassRedrawSignal = glassRedrawSignal,
                 overScrollState = overScrollState,
@@ -1156,6 +1161,7 @@ private fun ScheduleWeekPage(
     draggingSlotsState: DraggingSlotsState,
     touchState: ScheduleTouchState,
     timelineDragProbe: TimelineDragProbe,
+    timelinePlaced: MutableState<Boolean>,
     scrollInProgress: MutableState<Boolean>,
     glassRedrawSignal: () -> Unit,
     overScrollState: OverScrollState,
@@ -1206,6 +1212,15 @@ private fun ScheduleWeekPage(
                 LocalEnterEmphasisCourseIds provides enterEmphasisCourseIds,
             ) {
                 if (scheduleViewMode == ScheduleViewMode.TIMELINE) {
+                    val autoScrollToNow by remember(
+                        week, currentWeek, borrowedPage, physicalPage, pageState, externalScrollState, timelinePlaced,
+                    ) {
+                        derivedStateOf {
+                            week == currentWeek && !borrowedPage && !timelinePlaced.value &&
+                                !pageState.isAnimating && pageState.settledPage == physicalPage &&
+                                externalScrollState.value == 0
+                        }
+                    }
                     TimelineWeekPage(
                         page = page,
                         week = week,
@@ -1216,6 +1231,8 @@ private fun ScheduleWeekPage(
                         currentWeek = currentWeek,
                         viewModel = viewModel,
                         externalScrollState = externalScrollState,
+                        autoScrollToNow = autoScrollToNow,
+                        onInitialScrollPlaced = { timelinePlaced.value = true },
                         scheduleScrollBehavior = scheduleScrollBehavior,
                         dateForTeachingPosition = dateForTeachingPosition,
                         onCourseLongPress = onCourseLongPress,
@@ -1273,6 +1290,8 @@ private fun TimelineWeekPage(
     currentWeek: Int,
     viewModel: CourseViewModel,
     externalScrollState: ScrollState,
+    autoScrollToNow: Boolean,
+    onInitialScrollPlaced: () -> Unit,
     scheduleScrollBehavior: SharedScrollBehavior?,
     dateForTeachingPosition: (Int, Int) -> LocalDate?,
     onCourseLongPress: (Course, Float, Float, Float, Float, Int) -> Unit,
@@ -1316,6 +1335,8 @@ private fun TimelineWeekPage(
         specialBlocks = config.specialBlocks,
         isTablet = config.isTablet,
         isCurrentWeekView = week == currentWeek,
+        autoScrollToNow = autoScrollToNow,
+        onInitialScrollPlaced = onInitialScrollPlaced,
         hasWallpaper = config.hasWallpaper,
         style = TimelineCardStyle(
             isDark = config.isDark,
@@ -2425,16 +2446,7 @@ data class DropMaskBox(
     val height: Float,
 )
 
-/** 周 pager 组合窗口的一次快照。 */
-private data class PagerWindowSnapshot(
-    val currentPage: Int,
-    val settledPage: Int,
-    val beyond: Int,
-    val animating: Boolean,
-    val dwelling: Boolean,
-)
-
-/** 周 pager 宿主 */
+/** 保持翻周期间的组合窗口，停稳后补齐邻页。 */
 @Composable
 private fun WeekPagerHost(
     state: PageSwitchState,
@@ -2446,39 +2458,20 @@ private fun WeekPagerHost(
     @Suppress("ModifierParameter") modifier: Modifier = Modifier,
     content: @Composable (page: Int) -> Unit,
 ) {
-    // 0：首帧只有当前页，缩短冷启动首帧；80ms 后才把相邻页补进来
     var idleBeyond by remember(state) { mutableIntStateOf(0) }
     var anchorPage by remember(state) { mutableIntStateOf(state.currentPage) }
-    // lambda 身份保持稳定，锚点变化只让 Pages 重组，不牵连 pager 宿主
     val anchorProvider = remember(state) { { anchorPage } }
+    val latestDwellHint by rememberUpdatedState(dwellHint)
 
     LaunchedEffect(state) {
-        delay(80.milliseconds)
-        idleBeyond = 1
         snapshotFlow {
-            PagerWindowSnapshot(
-                currentPage = state.currentPage,
-                settledPage = state.settledPage,
-                beyond = idleBeyond,
-                animating = state.isAnimating,
-                dwelling = dwellHint(),
-            )
-        }.collectLatest { snapshot ->
-            // 兜底：窗口必须覆盖当前页（各级 beyond 都留了一页余量），跨多页时直接跳到落点
-            val effectiveBeyond = if (snapshot.animating) maxOf(snapshot.beyond, 1) else snapshot.beyond
-            val lagLimit = (effectiveBeyond - 1).coerceAtLeast(0)
-            anchorPage = anchorPage.coerceIn(snapshot.currentPage - lagLimit, snapshot.currentPage + lagLimit)
-
-            if (snapshot.animating) return@collectLatest
-            // 停稳后先等一拍再换锚点：邻页预组合不再落在收尾动画帧上
-            delay(120.milliseconds)
-            if (state.isAnimating) return@collectLatest
-            if (snapshot.settledPage != anchorPage) anchorPage = snapshot.settledPage
-            // 普通浏览只预组合紧邻两周，拖拽跨周时才扩大预组合窗口。
-            delay(130.milliseconds)
-            if (!state.isAnimating) {
-                idleBeyond = if (snapshot.dwelling) 3 else 1
-            }
+            if (state.isAnimating) null else state.settledPage to latestDwellHint()
+        }.collectLatest { settled ->
+            if (settled == null) return@collectLatest
+            // 过半只更新页码。停稳后再换组合窗口，远距跳转由 pager 补齐可见页。
+            delay(150.milliseconds)
+            anchorPage = settled.first
+            idleBeyond = if (settled.second) 3 else 1
         }
     }
     HorizontalPageSwitch(
@@ -2491,6 +2484,7 @@ private fun WeekPagerHost(
         // 手势期间不收缩窗口：收缩会丢掉马上要用的邻页，松手时再组合回来
         beyondPageCount = if (state.isAnimating) maxOf(idleBeyond, 1) else idleBeyond,
         windowAnchor = anchorProvider,
+        stageAdjacentPages = true,
         content = content,
     )
 }

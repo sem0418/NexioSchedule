@@ -6,7 +6,7 @@
 
 **面向四川传媒学院学生的 Android 课程表**
 
-基于 [Nexio 课程表](https://github.com/HaoZai000/NexioSchedule) 修改，使用学校教务系统导入课表。
+基于 [上游课程表项目](https://github.com/HaoZai000/NexioSchedule) 修改，使用学校教务系统导入课表。
 
 支持周视图、时间轴视图、课程提醒和本地备份。新课表默认使用学校作息与校园背景。
 
@@ -183,7 +183,7 @@ Kotlin Multiplatform + Compose Multiplatform，四个 Gradle 模块：`androidAp
 
 | 项目 | 作者 |
 |---|---|
-| [Nexio 课程表](https://github.com/HaoZai000/NexioSchedule) | HaoZai000 |
+| [上游课程表项目](https://github.com/HaoZai000/NexioSchedule) | HaoZai000 |
 | [Miuix](https://github.com/compose-miuix-ui/miuix) | Yukonga |
 | [OkHttp](https://github.com/square/okhttp) | Square |
 | [warehouse](https://github.com/XingHeYuZhuan/shiguang_warehouse) | XingHeYuZhuan |

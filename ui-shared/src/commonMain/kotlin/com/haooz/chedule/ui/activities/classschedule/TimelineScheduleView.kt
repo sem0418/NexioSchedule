@@ -69,6 +69,7 @@ import com.haooz.chedule.data.model.SpecialBlock
 import com.haooz.chedule.data.util.nowLocalTime
 import com.haooz.chedule.ui.components.CardRevealSpec
 import com.haooz.chedule.ui.components.SoftGlassSurface
+import com.haooz.chedule.ui.components.StagedCourseCards
 import com.haooz.chedule.ui.components.rememberRevealPresence
 import com.haooz.chedule.ui.components.rememberScheduleRevealReplay
 import com.haooz.chedule.ui.components.rememberScheduleRevealState
@@ -610,6 +611,8 @@ internal fun TimelineWeekGrid(
     sectionTimes: Map<Int, String>,
     isTablet: Boolean,
     isCurrentWeekView: Boolean,
+    autoScrollToNow: Boolean,
+    onInitialScrollPlaced: () -> Unit,
     hasWallpaper: Boolean,
     style: TimelineCardStyle,
     contentTopPadding: Dp,
@@ -687,13 +690,15 @@ internal fun TimelineWeekGrid(
             val minuteHeightPx = with(density) { MinuteHeight.toPx() }
             topPadPx + (nowMinuteOfDay() * minuteHeightPx).roundToInt()
         }
-        val targetScrollPx = remember(nowOffsetInContentPx, viewportHeightPx, isCurrentWeekView) {
+        val targetScrollPx = remember(nowOffsetInContentPx, viewportHeightPx, autoScrollToNow) {
             // 视口高度还不知道（0 / 无界）时先不算目标：等真高度到了再一次性落位
-            if (!isCurrentWeekView || viewportHeightPx <= 0) return@remember 0
+            if (!autoScrollToNow || viewportHeightPx <= 0) return@remember 0
             (nowOffsetInContentPx - viewportHeightPx / 2).coerceAtLeast(0)
         }
         // 首帧就位：交棒机制见 [rememberTimelinePlacement]，这里只接位移
-        val handoffPending = rememberTimelinePlacement(scrollState, targetScrollPx)
+        val handoffPending = rememberTimelinePlacement(scrollState, targetScrollPx) {
+            onInitialScrollPlaced()
+        }
         // 归零后摘掉位移修饰符：留着它每滚一像素都要重放置整条内容
 
         Column(
@@ -878,28 +883,32 @@ internal fun TimelineWeekGrid(
                 },
             ) {
                 days.forEach { day ->
-                    TimelineDayLane(
-                        slots = layout.byDay[day.day].orEmpty(),
-                        agendaSlots = layout.agendaByDay[day.day].orEmpty(),
-                        windowStart = layout.windowStart,
-                        windowEnd = layout.windowEnd,
-                        gridHeight = gridHeight,
-                        day = day,
-                        sectionTimes = sectionTimes,
-                        style = style,
-                        isTablet = isTablet,
-                        page = page,
-                        dragProbe = dragProbe,
-                        blockedColumns = blockedColumns,
-                        touchState = touchState,
-                        onCourseClick = onCourseClick,
-                        onCourseLongPress = onCourseLongPress,
-                        onAgendaExpand = onAgendaExpand,
-                        onEmptyTap = onEmptyTap,
-                        isCourseHidden = { it.id in expandedCourseIds || (it.id to day.displayWeek) in activeHiddenSlots },
-                        isAgendaHidden = { it.id in expandedCourseIds },
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                    )
+                    Box(Modifier.weight(1f).fillMaxHeight()) {
+                        StagedCourseCards(threshold = (day.day - 1) / 2) {
+                            TimelineDayLane(
+                                slots = layout.byDay[day.day].orEmpty(),
+                                agendaSlots = layout.agendaByDay[day.day].orEmpty(),
+                                windowStart = layout.windowStart,
+                                windowEnd = layout.windowEnd,
+                                gridHeight = gridHeight,
+                                day = day,
+                                sectionTimes = sectionTimes,
+                                style = style,
+                                isTablet = isTablet,
+                                page = page,
+                                dragProbe = dragProbe,
+                                blockedColumns = blockedColumns,
+                                touchState = touchState,
+                                onCourseClick = onCourseClick,
+                                onCourseLongPress = onCourseLongPress,
+                                onAgendaExpand = onAgendaExpand,
+                                onEmptyTap = onEmptyTap,
+                                isCourseHidden = { it.id in expandedCourseIds || (it.id to day.displayWeek) in activeHiddenSlots },
+                                isAgendaHidden = { it.id in expandedCourseIds },
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    }
                 }
             }
         }

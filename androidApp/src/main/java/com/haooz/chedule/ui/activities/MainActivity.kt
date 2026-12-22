@@ -47,7 +47,6 @@ import com.haooz.chedule.data.util.ignoreFailure
 import com.haooz.chedule.i18n.AndroidMiscStr
 import com.haooz.chedule.reminder.ClassDndHelper
 import com.haooz.chedule.reminder.CourseReminderHelper
-import com.haooz.chedule.reminder.IslandNotificationHelper
 import com.haooz.chedule.ui.activities.main.CourseScheduleApp
 import com.haooz.chedule.ui.activities.main.bitmapRecycler
 import com.haooz.chedule.ui.activities.today.TodayAssistantCard
@@ -174,13 +173,6 @@ class MainActivity : ComponentActivity() {
         updateFreeformWindowState()
         handleReminderSettingsIntent(intent)
 
-        // 提醒与超级岛初始化与首帧无关，放到 IO 线程避免抢占主线程。
-        val appContext = applicationContext
-        kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
-            CourseReminderHelper.startReminderService(appContext)
-            IslandNotificationHelper.init(appContext)
-        }
-
         // 刷新隐私同意为可观察状态；上报由 setContent 内的 LaunchedEffect 按同意状态触发（首次同意发生在引导里）。
         PrivacyConsent.refresh()
 
@@ -200,8 +192,10 @@ class MainActivity : ComponentActivity() {
                 // 仅在同意隐私政策后上报设备信息，首次在引导里同意也会触发。
                 LaunchedEffect(privacyAgreed) {
                     if (privacyAgreed) {
-                        StatsReporter.reportActive()
-                        StatsReporter.reportInstallOnce()
+                        withContext(Dispatchers.IO) {
+                            StatsReporter.reportActive()
+                            StatsReporter.reportInstallOnce()
+                        }
                     }
                 }
                 val router = rememberAppRouter()

@@ -1,5 +1,6 @@
 package com.haooz.chedule.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.shadow
 import com.haooz.chedule.ui.components.text.material.Text as Text
 import com.haooz.nexioui.interaction.InteractiveHighlight
 import com.haooz.nexioui.interaction.ProvideGlassPressLight
@@ -40,6 +42,7 @@ import com.haooz.softglass.glass.CustomizeFill
 import com.haooz.softglass.glass.SOFT_GLASS_LIVE_SHADER
 import com.haooz.chedule.ui.glass.ScheduleSoftGlassStyle
 import com.haooz.softglass.glass.applySoftGlass
+import com.haooz.chedule.ui.utils.isAndroidPlatform
 import com.haooz.chedule.ui.utils.isAppDarkTheme
 import com.haooz.softglass.backdrop.GlassBackdrop
 import com.haooz.softglass.backdrop.drawBackdrop
@@ -93,13 +96,16 @@ fun BackToNowFloatingButton(
             if (isLightTheme) 0.72f else 0.62f
         )
     )
-    val glassEffectsOn = com.haooz.chedule.ui.utils.AppMaterialSettings.glassEffectsEnabled()
+    val glassEffectsOn = !isAndroidPlatform &&
+        com.haooz.chedule.ui.utils.AppMaterialSettings.glassEffectsEnabled()
     val meltBinding = rememberGlassMeltBinding(enabled = glassEffectsOn)
     val interactiveHighlight = remember(animationScope) {
         InteractiveHighlight(
             animationScope = animationScope,
             isDark = { GlassEnvironment.isDark },
-            useGlassLight = { com.haooz.chedule.ui.utils.AppMaterialSettings.glassEffectsEnabled() },
+            useGlassLight = {
+                !isAndroidPlatform && com.haooz.chedule.ui.utils.AppMaterialSettings.glassEffectsEnabled()
+            },
         )
     }
     val shadowColor = NexioTheme.colorScheme.primary
@@ -175,36 +181,45 @@ fun BackToNowFloatingButton(
                         onClick()
                     }
                 )
-                .glassShadow(
-                    binding = meltBinding,
-                    glassShape = buttonShapeBlock,
-                    radius = 10.dp,
-                    color = shadowColor.copy(alpha = shadowAlpha),
-                    offset = DpOffset(0.dp, 4.dp),
-                    padding = 24.dp,
+                .then(
+                    if (isAndroidPlatform) {
+                        Modifier
+                            .shadow(4.dp, buttonShape, clip = false)
+                            .background(resolvedContainerColor, buttonShape)
+                    } else {
+                        Modifier
+                            .glassShadow(
+                                binding = meltBinding,
+                                glassShape = buttonShapeBlock,
+                                radius = 10.dp,
+                                color = shadowColor.copy(alpha = shadowAlpha),
+                                offset = DpOffset(0.dp, 4.dp),
+                                padding = 24.dp,
+                            )
+                            .drawBackdrop(
+                                backdrop = backdrop,
+                                shadow = null,
+                                shape = buttonShapeBlock,
+                                effects = buttonEffects,
+                                layerBlock = {
+                                    // 与 TextButton 同一套玻璃档手感
+                                    val drag = computeDragTransform(
+                                        width = size.width,
+                                        height = size.height,
+                                        fraction = 1f,
+                                        pressProgress = interactiveHighlight.pressProgress,
+                                        offset = interactiveHighlight.offset,
+                                        shapeAspectRatio = 1f,
+                                    )
+                                    scaleX = drag.scaleX
+                                    scaleY = drag.scaleY
+                                },
+                                onDrawSurface = if (glassEffectsOn) null else buttonOnDrawSurface,
+                                melt = glassEffectsOn,
+                                meltBinding = meltBinding,
+                            )
+                    }
                 )
-                .drawBackdrop(
-                    backdrop = backdrop,
-                    shadow = null,
-                    shape = buttonShapeBlock,
-                    effects = buttonEffects,
-                    layerBlock = {
-                        // 与 TextButton 同一套玻璃档手感
-                        val drag = computeDragTransform(
-                            width = size.width,
-                            height = size.height,
-                            fraction = 1f,
-                            pressProgress = interactiveHighlight.pressProgress,
-                            offset = interactiveHighlight.offset,
-                            shapeAspectRatio = 1f,
-                        )
-                        scaleX = drag.scaleX
-                        scaleY = drag.scaleY
-                    },
-                        onDrawSurface = if (glassEffectsOn) null else buttonOnDrawSurface,
-                        melt = glassEffectsOn,
-                        meltBinding = meltBinding,
-                    )
                 .then(interactiveHighlight.modifier)
                 .then(interactiveHighlight.gestureModifier)
                 .then(
@@ -231,7 +246,7 @@ fun BackToNowFloatingButton(
                 modifier = Modifier
                     .graphicsLayer { alpha = labelReveal }
                     .then(
-                        if (labelBlur > 0.05.dp) {
+                        if (!isAndroidPlatform && labelBlur > 0.05.dp) {
                             Modifier.blur(labelBlur, BlurredEdgeTreatment.Unbounded)
                         } else {
                             Modifier

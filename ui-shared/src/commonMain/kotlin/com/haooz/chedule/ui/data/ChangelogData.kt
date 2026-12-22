@@ -743,7 +743,7 @@ val changelogData = listOf(
         version = "v1.1.0-0704",
         date = "2026-07-04",
         changes = listOf(
-            L("应用更名为 Nexio 课程表", "App renamed to Nexio Schedule", "應用更名為 Nexio 課程表", "應用更名為 Nexio 課程表", "アプリ名を Nexio 時間割に変更しました"),
+            L("上游项目更新了应用名称", "The upstream project renamed its app", "上游專案更新了應用名稱", "上游專案更新了應用名稱", "上流のプロジェクトがアプリ名を変更"),
             L("彻底重构课程提醒功能", "Fully rebuild the course reminder feature", "徹底重構課程提醒功能", "徹底重構課程提醒功能", "授業リマインダー機能を全面的に作り直しました"),
             L("课程提醒支持小米超级岛", "Course reminders support Xiaomi Super Island", "課程提醒支援小米超級島", "課程提醒支持小米超級島", "授業リマインダーが Xiaomi スーパーアイランドに対応"),
             L("小部件支持明日课程预告", "Widgets support tomorrow's course preview", "小工具支援明日課程預告", "小工具支持明日課程預告", "ウィジェットで翌日の授業をプレビューできます"),

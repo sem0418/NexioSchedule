@@ -90,6 +90,7 @@ fun HorizontalPageSwitch(
     onVerticalScroll: ((Float) -> Unit)? = null,
     onGestureStart: () -> Unit = {},
     onGestureEnd: (Int) -> Unit = {},
+    stageAdjacentPages: Boolean = false,
     content: @Composable (Int) -> Unit,
 ) {
     state.pageCount = pageCount.coerceAtLeast(1)
@@ -134,6 +135,7 @@ fun HorizontalPageSwitch(
                 pageCount = pageCount.coerceAtLeast(1),
                 beyond = beyondPageCount.coerceAtLeast(0),
                 windowAnchor = windowAnchor,
+                stageAdjacentPages = stageAdjacentPages,
                 content = content,
             )
         }
@@ -358,6 +360,7 @@ private fun Pages(
     pageCount: Int,
     beyond: Int,
     windowAnchor: (() -> Int)?,
+    stageAdjacentPages: Boolean,
     content: @Composable (Int) -> Unit,
 ) {
     val lastPage = (pageCount - 1).coerceAtLeast(0)
@@ -382,8 +385,11 @@ private fun Pages(
             for (index in first..lastVisible) {
                 // key 用绝对页号
                 key(index) {
-                    // 首次入窗时离锚点 >= 2 的页一定在屏外，分帧组合，避免整页挤进一帧
-                    val staged = remember { abs(index - anchor) >= 2 }
+                    // 离屏的课表邻页也分批挂载，保留当前页的完整首帧。
+                    val staged = remember {
+                        abs(index - anchor) >= 2 ||
+                            (stageAdjacentPages && abs(index - state.visual) >= 1f)
+                    }
                     // 只在进出视口时使绘制失效，连续位移交给父图层；否则邻页的采样层也会跟着重录。
                     val offscreen by remember(state, index) {
                         derivedStateOf { abs(index - state.visual) >= 1f }
@@ -434,4 +440,18 @@ private fun StagedPageMount(content: @Composable () -> Unit) {
         }
     }
     CompositionLocalProvider(LocalPageMountStage provides stage) { content() }
+}
+
+/** 课卡层分批挂载：新页入窗时按列错开，躲开整页同帧组合的尖刺。 */
+@Composable
+internal fun StagedCourseCards(threshold: Int, content: @Composable () -> Unit) {
+    val stage = LocalPageMountStage.current
+    if (stage != null) {
+        // 只在「是否放行」翻转时重组本列，不随挂载时钟每档都重来
+        val released by remember(stage, threshold) {
+            derivedStateOf { stage.value >= threshold }
+        }
+        if (!released) return
+    }
+    content()
 }

@@ -919,7 +919,7 @@ fun AboutScreen(
                 ) {
                     listOf(
                         AboutStr.appName() to "https://github.com/$CAMPUS_UPDATE_REPOSITORY/tree/campus",
-                        "Nexio Schedule" to "https://github.com/HaoZai000/NexioSchedule",
+                        AboutStr.upstreamProject() to "https://github.com/HaoZai000/NexioSchedule",
                     ).forEach { (name, url) ->
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
