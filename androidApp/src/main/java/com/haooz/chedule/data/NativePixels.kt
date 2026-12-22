@@ -1,6 +1,7 @@
 package com.haooz.chedule.data
 
 import android.graphics.Bitmap
+import com.haooz.chedule.data.platform.NexioLog
 
 /**
  * Rust 像素算子入口。
@@ -13,6 +14,8 @@ object NativePixels {
     val available: Boolean = runCatching {
         System.loadLibrary("nexio_native")
         true
+    }.onFailure {
+        NexioLog.e("NativePixels", "libnexio_native 未加载，使用 Kotlin 回退", it)
     }.getOrDefault(false)
 
     /** JNI：直接在位图内存上就地模糊（`AndroidBitmap_lockPixels`，零拷贝）。 */

@@ -25,7 +25,7 @@ import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import com.haooz.softglass.platform.isRenderEffectSupported
+import com.haooz.chedule.ui.utils.isAnimationBlurEnabled
 import kotlinx.coroutines.delay
 
 /** [CardReveal] 的统一参数，改这里即全站生效。 */
@@ -94,7 +94,7 @@ fun Modifier.cardRevealLayer(
     clip = false
     // 入场 8→0 dp（从糊到清）；退场 p 反向走，自然就是 0→8。
     val blurPx = CardRevealSpec.BLUR_DP.dp.toPx() * (1f - p)
-    renderEffect = if (p > 0.01f && blurPx > 0.01f && isRenderEffectSupported()) {
+    renderEffect = if (p > 0.01f && blurPx > 0.01f && isAnimationBlurEnabled) {
         BlurEffect(blurPx, blurPx, TileMode.Decal)
     } else null
 }

@@ -15,6 +15,7 @@ import com.haooz.chedule.data.platform.AppFiles
 import com.haooz.chedule.data.platform.AppInfo
 import com.haooz.chedule.data.platform.FileAppFile
 import com.haooz.chedule.data.platform.NexioLog
+import com.haooz.chedule.data.platform.PrivacyConsent
 import com.haooz.chedule.data.platform.ScheduleEffects
 import com.haooz.chedule.data.platform.initDeviceIdentity
 import com.haooz.chedule.data.platform.initToast
@@ -69,7 +70,8 @@ class NexioApplication : Application() {
         initLogging()
         WidgetMonetColors.installRefresh(this)
 
-        warmUpStorage()
+        // 未完成首次引导时，首页数据留到用户进入首页后再读取。
+        if (PrivacyConsent.hasConsented()) warmUpStorage()
         cleanupTransientFiles()
         initWearableSync()
         armReminderAndWidgetChain()
@@ -124,10 +126,6 @@ class NexioApplication : Application() {
         // 壁纸测光直接采样位图内存，省去整图 toPixelMap 拷贝。
         WallpaperStore.lightnessSampler = { image ->
             NativePixels.measureLightness(image.asAndroidBitmap())
-        }
-        if (!NativePixels.available) {
-            // release 包缺少 so 属于构建事故，明确报错，避免静默回退导致性能下降。
-            NexioLog.e("NativePixels", "libnexio_native 未加载，柔光玻璃金字塔回退 Kotlin（性能下降）")
         }
     }
 

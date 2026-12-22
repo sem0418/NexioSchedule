@@ -23,7 +23,7 @@ import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import com.haooz.softglass.platform.isRenderEffectSupported
+import com.haooz.chedule.ui.utils.isAnimationBlurEnabled
 import kotlinx.coroutines.delay
 
 /** 课表元素的显隐进度。[value] 只能在绘制期读。 */
@@ -175,7 +175,7 @@ fun Modifier.scheduleRevealLayer(
     }
     clip = false
     val blurPx = CardRevealSpec.BLUR_DP.dp.toPx() * (1f - p)
-    renderEffect = if (blur && p > 0.01f && blurPx > 0.01f && isRenderEffectSupported()) {
+    renderEffect = if (blur && p > 0.01f && blurPx > 0.01f && isAnimationBlurEnabled) {
         BlurEffect(blurPx, blurPx, TileMode.Decal)
     } else null
 }

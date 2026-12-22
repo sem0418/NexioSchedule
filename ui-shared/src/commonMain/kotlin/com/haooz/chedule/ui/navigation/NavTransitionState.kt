@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Easing
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.haooz.nexioui.navstack.NavTransitionConfig
+import com.haooz.chedule.ui.utils.isAndroidPlatform
 
 /**
  * 兼容层：转场状态与主界面视差已迁入 NexioUI（[com.haooz.nexioui.navstack]），
@@ -28,14 +29,20 @@ val LocalMainLayerTranslation = com.haooz.nexioui.navstack.LocalMainLayerTransla
 const val NAV_PARALLAX = com.haooz.nexioui.navstack.NAV_PARALLAX
 
 // ── 转场基准手感 ──────────────────────────────────────────────────────────────
-// 页面栈用 NavTransitionConfig.Default；以下常量供「自绘层级」的派生转场对齐同一套节奏
+internal val NAV_TRANSITION_CONFIG = if (isAndroidPlatform) {
+    NavTransitionConfig.Default.copy(enterMillis = 360, exitMillis = 260)
+} else {
+    NavTransitionConfig.Default
+}
+
+// 自绘层级与页面栈共用同一套时长和曲线。
 // （平板双栏、引导页策略页、iOS 原生文档壳）。改基准只改库里的 config 默认值即可。
 
-/** 入场时长（ms），= [NavTransitionConfig.Default].enterMillis */
-val NAV_ENTER_DURATION: Int = NavTransitionConfig.Default.enterMillis
+/** 入场时长（ms）。 */
+val NAV_ENTER_DURATION: Int = NAV_TRANSITION_CONFIG.enterMillis
 
-/** 出场时长（ms），= [NavTransitionConfig.Default].exitMillis */
-val NAV_EXIT_DURATION: Int = NavTransitionConfig.Default.exitMillis
+/** 出场时长（ms）。 */
+val NAV_EXIT_DURATION: Int = NAV_TRANSITION_CONFIG.exitMillis
 
 /** 被覆盖层的黑幕峰值，= [NavTransitionConfig.Default].scrimAlpha */
 val NAV_BG_DIM: Float = NavTransitionConfig.Default.scrimAlpha

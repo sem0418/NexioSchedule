@@ -48,7 +48,7 @@ import com.haooz.chedule.ui.utils.hostVerticalBarEdge
 import com.haooz.softglass.backdrop.GlassBackdrop
 import com.haooz.softglass.backdrop.backdrops.layerBackdrop
 import com.haooz.softglass.backdrop.backdrops.rememberLayerBackdrop
-import com.haooz.softglass.platform.isRenderEffectSupported
+import com.haooz.chedule.ui.utils.isAnimationBlurEnabled
 import com.haooz.nexioui.scaffold.Scaffold
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.extended.ChevronBackward
@@ -324,14 +324,13 @@ fun DocumentPageScaffold(
  */
 @Composable
 private fun rememberPageBlurModifier(blurDp: (() -> Float)?): Modifier {
-    if (blurDp == null) return Modifier
-    val supported = remember { isRenderEffectSupported() }
+    if (blurDp == null || !isAnimationBlurEnabled) return Modifier
     val cache = remember { BlurEffectCache() }
     val currentBlurDp = rememberUpdatedState(blurDp)
     return remember(cache) {
         Modifier.graphicsLayer {
             val blurDpValue = currentBlurDp.value()
-            val radiusPx = if (supported && blurDpValue > 0.01f) blurDpValue.dp.toPx() else 0f
+            val radiusPx = if (blurDpValue > 0.01f) blurDpValue.dp.toPx() else 0f
             val effect = cache.get(radiusPx)
             if (renderEffect !== effect) renderEffect = effect
         }

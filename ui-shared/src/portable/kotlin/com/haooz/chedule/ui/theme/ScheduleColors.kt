@@ -25,6 +25,7 @@ internal object ScheduleWallpaperColors {
     val text = Color(0xFFFAF0FF)
     val secondaryText = Color(0xFFE9D8F8)
     val highlight = Color(0xFFFFDFA4)
+    val backing = Color(0xCD251833)
     val textShadow = Shadow(Color(0xD9140D1C), Offset(0f, 1.5f), 3f)
     val controls = NexioDarkColorScheme.copy(
         background = Color(0xFF251833),

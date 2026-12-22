@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
+import com.haooz.chedule.ui.utils.isAnimationBlurEnabled
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -70,7 +71,7 @@ internal fun Modifier.dayCellReveal(
 ): Modifier = graphicsLayer {
     val reveal = (state.value.value - index).coerceIn(0f, 1f)
     alpha = reveal
-    renderEffect = if (reveal < 1f && blurPx > 0f) {
+    renderEffect = if (isAnimationBlurEnabled && reveal < 1f && blurPx > 0f) {
         val radius = (1f - reveal) * blurPx
         BlurEffect(radius, radius, TileMode.Decal)
     } else {

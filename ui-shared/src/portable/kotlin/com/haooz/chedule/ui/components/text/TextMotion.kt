@@ -22,9 +22,11 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.haooz.softglass.platform.isRenderEffectSupported
+import com.haooz.chedule.ui.utils.isAndroidPlatform
+import com.haooz.chedule.ui.utils.isAnimationBlurEnabled
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 /** 交叉淡入总时长（ms）。 */
@@ -91,8 +93,8 @@ internal fun <T : Any> TextMotionBox(
     // 模糊包络是否还在（含保持 / 散焦阶段）。只在「起 / 收」两处翻转，不逐帧重组。
     var blurActive by remember { mutableStateOf(false) }
     val anims = remember { TextMotionAnims() }
-    // 平台不支持 RenderEffect（Android 12 以下）时全程退化为直接换字。
-    val supported = remember { isRenderEffectSupported() }
+    val useBlur = remember { isAnimationBlurEnabled }
+    val canAnimate = remember { isAndroidPlatform || useBlur }
     // 用 State 承接最新的 key，动画循环只起一次，新值由 snapshotFlow 送进来。
     val latestKey by rememberUpdatedState(key)
 
@@ -109,48 +111,52 @@ internal fun <T : Any> TextMotionBox(
                 return@collectLatest
             }
             if (newKey == displayed) return@collectLatest
-            // 不支持模糊、或并发配额已满：直接换字，不播动效（批量降级）。
-            if (!supported || !TextMotionBudget.tryAcquire()) {
+            // 并发配额已满时直接换字，避免同时创建大量文字图层。
+            if (!canAnimate || !TextMotionBudget.tryAcquire()) {
                 displayed = newKey
                 outgoing = null
                 blurActive = false
+                anims.progress.snapTo(1f)
+                if (useBlur) anims.blurLevel.snapTo(0f)
                 return@collectLatest
             }
             try {
                 val progress = anims.progress
-                val blurLevel = anims.blurLevel
                 // 交叉淡入：上一段已经播完（稳态）才从 0 起；半途换字接着当前进度走
                 if (progress.value >= 1f) progress.snapTo(0f)
                 outgoing = displayed
                 displayed = newKey
-                blurActive = true
-                // 淡入独立跑：它走完只代表「这一对字换清楚了」，不负责散焦。
-                launch {
+                suspend fun fadeText() {
                     val remaining =
                         ((1f - progress.value) * TEXT_MOTION_MILLIS).roundToInt().coerceAtLeast(1)
                     progress.animateTo(1f, tween(remaining, easing = FastOutSlowInEasing))
                     outgoing = null
                 }
-                // 模糊包络：攻击 → 散焦（**没有保持段**）。
-                // 半路又换字时本段被取消：正处在散焦（比如已散到 6）就会先把它拉回 8。
-                val from = blurLevel.value
-                if (from < 1f) {
-                    val attack = ((1f - from) * TEXT_MOTION_BLUR_ATTACK_MILLIS)
-                        .roundToInt()
-                        .coerceIn(TEXT_MOTION_BLUR_REATTACK_MIN_MILLIS, TEXT_MOTION_BLUR_ATTACK_MILLIS)
-                    blurLevel.animateTo(
-                        1f,
-                        // 往回拉时用「先快后慢」：视觉上是啪一下回到满模糊，而不是慢慢爬。
-                        tween(attack, easing = if (from > 0f) LinearOutSlowInEasing else FastOutSlowInEasing),
-                    )
+
+                if (useBlur) {
+                    val blurLevel = anims.blurLevel
+                    blurActive = true
+                    coroutineScope {
+                        launch { fadeText() }
+                        val from = blurLevel.value
+                        if (from < 1f) {
+                            val attack = ((1f - from) * TEXT_MOTION_BLUR_ATTACK_MILLIS)
+                                .roundToInt()
+                                .coerceIn(TEXT_MOTION_BLUR_REATTACK_MIN_MILLIS, TEXT_MOTION_BLUR_ATTACK_MILLIS)
+                            blurLevel.animateTo(
+                                1f,
+                                tween(attack, easing = if (from > 0f) LinearOutSlowInEasing else FastOutSlowInEasing),
+                            )
+                        }
+                        blurLevel.animateTo(
+                            0f,
+                            tween(TEXT_MOTION_BLUR_RELEASE_MILLIS, easing = FastOutSlowInEasing),
+                        )
+                    }
+                    blurActive = false
+                } else {
+                    fadeText()
                 }
-                // 到满值立刻开始散。连续换字时这一步总被打断，所以全程都糊着，
-                // 只有最后一次换字之后才真的走到底 —— 这正是「一直模糊、最后才清晰」。
-                blurLevel.animateTo(
-                    0f,
-                    tween(TEXT_MOTION_BLUR_RELEASE_MILLIS, easing = FastOutSlowInEasing),
-                )
-                blurActive = false
             } finally {
                 TextMotionBudget.release()
             }
@@ -167,17 +173,13 @@ internal fun <T : Any> TextMotionBox(
     // outgoing 可能已经清掉（淡入走完）而模糊还在散 —— 这时只画一条，但模糊层不能撤。
     val out = outgoing
     val progress = anims.progress
-    val blurLevel = anims.blurLevel
     Layout(
-        modifier = modifier.then(
-            Modifier.graphicsLayer {
-                // 绘制期读动画值：只失效本图层，不连累上层重组。
-                val blurPx = TEXT_MOTION_BLUR.toPx() * blurLevel.value
-                renderEffect = if (supported && blurPx > 0.01f) {
-                    BlurEffect(blurPx, blurPx, TileMode.Decal)
-                } else null
+        modifier = if (useBlur) {
+            modifier.graphicsLayer {
+                val blurPx = TEXT_MOTION_BLUR.toPx() * anims.blurLevel.value
+                renderEffect = if (blurPx > 0.01f) BlurEffect(blurPx, blurPx, TileMode.Decal) else null
             }
-        ),
+        } else modifier,
         content = {
             if (out != null) {
                 content(

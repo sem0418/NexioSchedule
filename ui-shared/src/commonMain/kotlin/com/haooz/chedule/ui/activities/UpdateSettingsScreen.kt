@@ -159,7 +159,7 @@ import com.haooz.softglass.glass.SOFT_GLASS_LIVE_SHADER
 import com.haooz.softglass.glass.ThemeFill
 import com.haooz.softglass.glass.applySoftGlass
 import com.haooz.softglass.melt.glassTransform
-import com.haooz.softglass.platform.isRenderEffectSupported
+import com.haooz.chedule.ui.utils.isAnimationBlurEnabled
 import com.haooz.softglass.shape.ContinuousCapsule
 import com.haooz.softglass.shape.ContinuousRoundedRectangle
 import kotlinx.coroutines.delay
@@ -566,7 +566,7 @@ fun UpdateSettingsScreen(
                     .fillMaxSize()
                     .graphicsLayer {
                         val blurDp = pageBlur?.value ?: 0f
-                        renderEffect = if (blurDp > 0.01f && isRenderEffectSupported()) {
+                        renderEffect = if (blurDp > 0.01f && isAnimationBlurEnabled) {
                             val blurPx = blurDp.dp.toPx()
                             BlurEffect(null, blurPx, blurPx, TileMode.Clamp)
                         } else null

@@ -224,7 +224,7 @@ import com.haooz.softglass.backdrop.GlassBackdrop
 import com.haooz.softglass.backdrop.backdrops.LayerBackdrop
 import com.haooz.softglass.backdrop.backdrops.layerBackdrop
 import com.haooz.softglass.backdrop.backdrops.rememberLayerBackdrop
-import com.haooz.softglass.platform.isRenderEffectSupported
+import com.haooz.chedule.ui.utils.isAnimationBlurEnabled
 import com.haooz.softglass.shape.addContinuousRoundRect
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -1074,7 +1074,7 @@ fun UpdateSettingsRoute(
                 snapshot = snapshot,
                 shrink = { changelogBackdropScale.value },
                 backgroundColor = NexioTheme.colorScheme.surface,
-                blurRadiusPx = { changelogBackdropBlur.value * routeDensity.density },
+                blurRadiusPx = { if (isAnimationBlurEnabled) changelogBackdropBlur.value * routeDensity.density else 0f },
             )
         }
 
@@ -1491,7 +1491,7 @@ fun CourseReminderRoute(
                     .graphicsLayer {
                         // 快照就位后模糊交给快照层；取不到快照时才回落到实时模糊
                         val radiusPx = if (pageSnapshot == null) backdropBlur.value else 0f
-                        renderEffect = if (radiusPx > 0.01f && isRenderEffectSupported()) {
+                        renderEffect = if (radiusPx > 0.01f && isAnimationBlurEnabled) {
                             BlurEffect(null, radiusPx, radiusPx, TileMode.Clamp)
                         } else {
                             null
@@ -1540,7 +1540,7 @@ fun CourseReminderRoute(
                     shrink = { backdropScale.value },
                     modifier = Modifier.fillMaxSize(),
                     backgroundColor = NexioTheme.colorScheme.surface,
-                    blurRadiusPx = { backdropBlur.value },
+                    blurRadiusPx = { if (isAnimationBlurEnabled) backdropBlur.value else 0f },
                 )
             }
 
@@ -1681,7 +1681,7 @@ fun CourseTimeSettingsRoute(
                     } else {
                         0f
                     }
-                    renderEffect = if (blurRadiusPx > 0.01f && isRenderEffectSupported()) {
+                    renderEffect = if (blurRadiusPx > 0.01f && isAnimationBlurEnabled) {
                         BlurEffect(null, blurRadiusPx, blurRadiusPx, TileMode.Clamp)
                     } else null
                 }
@@ -1740,7 +1740,7 @@ fun CourseTimeSettingsRoute(
                 shrink = { editBackgroundScale.value },
                 modifier = Modifier.fillMaxSize(),
                 backgroundColor = NexioTheme.colorScheme.surface,
-                blurRadiusPx = { managePageBlurRadius.value * density.density },
+                blurRadiusPx = { if (isAnimationBlurEnabled) managePageBlurRadius.value * density.density else 0f },
             )
         }
 
@@ -1828,7 +1828,7 @@ private fun CourseEditMorphBackdrop(
             shrink = { morph.backdropScale() },
             modifier = Modifier.fillMaxSize(),
             backgroundColor = NexioTheme.colorScheme.surface,
-            blurRadiusPx = { morph.backdropBlur() * 12f * density.density },
+            blurRadiusPx = { if (isAnimationBlurEnabled) morph.backdropBlur() * 12f * density.density else 0f },
         )
     }
 }
@@ -1912,7 +1912,7 @@ private fun CourseEditSessionOverlay(
     val liquidGlassBackdrop = rememberLayerBackdrop()
     HalfResBlurBox(
         blurRadiusPx = {
-            if (session.exiting) editMorph.otherBackdropBlur(session) * 12f * density.density else 0f
+            if (isAnimationBlurEnabled && session.exiting) editMorph.otherBackdropBlur(session) * 12f * density.density else 0f
         },
         modifier = Modifier.fillMaxSize(),
     ) {
@@ -2144,7 +2144,7 @@ fun CourseManageRoute(
                     // renderEffect 在绘制阶段赋半径，避免动画每帧重组整页；
                     // 编辑形变的缩放/模糊作用于背景快照，实时页面这里只处理快捷菜单
                     val blurAnim = if (shortcutMenuBlurRadius.value > 0.01f) shortcutMenuBlurRadius.value else 0f
-                    renderEffect = if (blurAnim > 0.01f && isRenderEffectSupported()) {
+                    renderEffect = if (blurAnim > 0.01f && isAnimationBlurEnabled) {
                         val blurPx = blurAnim.dp.toPx()
                         BlurEffect(null, blurPx, blurPx, TileMode.Clamp)
                     } else null

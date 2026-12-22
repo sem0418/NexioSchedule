@@ -103,9 +103,6 @@ import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.time.Duration.Companion.milliseconds
 
-/** 壁纸上的课程卡只绘制课程内容和交互提示。 */
-internal val LocalTransparentCourseCards = staticCompositionLocalOf { false }
-
 // ── 跨卡共享状态 ────────────────────────────────────────────────────────────
 
 /** 落地冲击波：中心坐标 + token，触发周围课程卡涟漪。 */
@@ -453,9 +450,7 @@ fun CourseCard(
         .onGloballyPositioned { cardCoords[0] = it }
         .courseCardCapture(capture, restCoords)
 
-    val surfaceModifier = if (LocalTransparentCourseCards.current) {
-        baseModifier
-    } else if (glassSourceReady) {
+    val surfaceModifier = if (glassSourceReady) {
         layeringSurfaceModifier(
             baseModifier = baseModifier,
             cardShape = cardShape,
