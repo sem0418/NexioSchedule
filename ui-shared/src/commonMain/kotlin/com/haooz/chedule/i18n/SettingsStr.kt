@@ -48,7 +48,7 @@ object SettingsStr {
     val exitShiftMode = L("退出排班模式", "Exit Shift Mode", "退出排班模式", "退出排班模式", "シフトモードを終了")
 
     // ---- 导入导出 / 备份 ----
-    val scheduleBackup = L("备份与同步", "Backup & Sync", "備份與同步", "備份與同步", "バックアップと同期")
+    val scheduleBackup: L10n get() = ChromeStr.scheduleBackup
 
     // ---- 开启新学期 ----
     val newSemester = L("开启新学期", "Start New Semester", "開啟新學期", "開啟新學期", "新学期を開始")
@@ -71,8 +71,6 @@ object SettingsStr {
     // ---- 小部件引导 ----
     val addToHomeScreen = L("添加到桌面", "Add to Home Screen", "新增到桌面", "添加到桌面", "ホーム画面に追加")
 
-    // ---- WebDAV ----
-    val connected = L("已连接", "Connected", "已連線", "已連接", "接続済み")
 
     // ---- 通知测试 ----
     val testXiaomiSuperIsland = L("测试小米超级岛", "Test Xiaomi Super Island", "測試小米超級島", "測試小米超級島", "Xiaomi スーパーアイランドをテスト")

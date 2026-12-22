@@ -75,7 +75,6 @@ import com.haooz.chedule.ui.navigation.PrivacyPolicyRoute
 import com.haooz.chedule.ui.navigation.ScheduleSettingsRoute
 import com.haooz.chedule.ui.navigation.UpdatePreferencesRoute
 import com.haooz.chedule.ui.navigation.UpdateSettingsRoute
-import com.haooz.chedule.ui.navigation.WebDavSettingsRoute
 import com.haooz.chedule.ui.navigation.WidgetIntroRoute
 import com.haooz.chedule.ui.navigation.NAV_BG_DIM
 import com.haooz.chedule.ui.navigation.rememberNavTransitionState
@@ -135,7 +134,6 @@ private fun DefaultTabletSettingsPaneRouteContent(router: AppRouter, route: AppR
         AppRoute.CourseTimeSettings -> CourseTimeSettingsRoute(router)
         AppRoute.CourseManage -> CourseManageRoute(router)
         AppRoute.WidgetIntro -> WidgetIntroRoute(router)
-        AppRoute.WebDavSettings -> WebDavSettingsRoute(router)
         AppRoute.ImportExport -> ScheduleExportRoute(router)
         AppRoute.ScheduleBackup -> BackupCenterRoute(router = router)
         // 输入网址这步内嵌右栏；确定后才跳全屏网页

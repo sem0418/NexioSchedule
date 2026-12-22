@@ -670,7 +670,6 @@ internal fun AppRoute.nativeDocumentTitle(): String? = when (this) {
     AppRoute.WidgetIntro -> ChromeStr.widgetsTitle()
     AppRoute.CourseReminder -> ChromeStr.courseReminders()
     AppRoute.HolidaySettings -> ChromeStr.holidaysTitle()
-    AppRoute.WebDavSettings -> ChromeStr.webdavBackup()
     AppRoute.ScheduleBackup -> ChromeStr.scheduleBackup()
     AppRoute.ImportExport -> BackupStr.exportSchedule()
     AppRoute.About -> AboutStr.aboutApp()

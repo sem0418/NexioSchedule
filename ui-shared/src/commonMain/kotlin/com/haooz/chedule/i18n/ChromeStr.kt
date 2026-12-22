@@ -112,14 +112,12 @@ object ChromeStr {
     val courseReminders = L("课程提醒", "Course Reminders", "課程提醒", "課程提醒", "授業リマインダー")
 
     val connected = L("已连接", "Connected", "已連線", "已連接", "接続済み")
-    val testConnection = L("测试连接", "Test Connection", "測試連線", "測試連接", "接続テスト")
-    val webdavBackup = L("WebDAV 云同步", "WebDAV Cloud Sync", "WebDAV 雲同步", "WebDAV 雲同步", "WebDAV クラウド同期")
 
     /** %s = 能力名（口令导入 / 第三方来源显示名） */
     val platformUnsupported = L("当前平台不支持%s", "%s is not supported on this platform", "當前平台不支援%s", "當前平台不支持%s", "このプラットフォームでは %s をサポートしていません")
     val shareCodeImport = L("口令导入", "Share Code Import", "口令匯入", "口令導入", "共有コードでインポート")
 
-    val scheduleBackup = L("备份与同步", "Backup & Sync", "備份與同步", "備份與同步", "バックアップと同期")
+    val scheduleBackup = L("本地备份", "Local Backup", "本機備份", "本機備份", "端末内バックアップ")
     /** 导入导出页胶囊短标签。 */
     val importTab = L("导入", "Import", "匯入", "導入", "インポート")
     val exportTab = L("导出", "Export", "匯出", "導出", "エクスポート")

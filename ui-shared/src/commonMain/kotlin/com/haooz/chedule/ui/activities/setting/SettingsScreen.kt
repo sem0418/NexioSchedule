@@ -105,7 +105,7 @@ import com.haooz.nexioui.smalltitle.SmallTitle
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.extended.All
 import com.haooz.nexioui.icon.extended.ChevronForward
-import com.haooz.nexioui.icon.extended.CloudFill
+import com.haooz.nexioui.icon.extended.Download
 import com.haooz.nexioui.icon.extended.FavoritesFill
 import com.haooz.nexioui.icon.extended.Months
 import com.haooz.nexioui.topappbar.CollapsibleTopAppBarDefaults
@@ -296,10 +296,10 @@ internal fun ImportExportIcon() {
     DrawableEntryIcon(Res.drawable.ic_settings_data, SettingsAccents.Orange)
 }
 
-/** 备份与同步图标。 */
+/** 本地备份图标。 */
 @Composable
-internal fun BackupSyncIcon() {
-    VectorEntryIcon(NexioIcons.CloudFill, SettingsAccents.Blue)
+internal fun LocalBackupIcon() {
+    VectorEntryIcon(NexioIcons.Download, SettingsAccents.Blue)
 }
 
 /** 应用个性化图标。 */
@@ -668,7 +668,7 @@ fun SettingsScreen(
                             )
                             SettingsEntryRow(
                                 title = SettingsStr.scheduleBackup(),
-                                icon = { BackupSyncIcon() },
+                                icon = { LocalBackupIcon() },
                                 selected = selectedRoute == AppRoute.ScheduleBackup,
                                 onClick = {
                                     FeatureLog.backup("open_backup")

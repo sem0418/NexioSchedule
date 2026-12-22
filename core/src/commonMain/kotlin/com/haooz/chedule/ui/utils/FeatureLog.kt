@@ -84,9 +84,6 @@ object FeatureLog {
     fun timeConfig(event: String, detail: String = "") =
         t("课表节数时间", event, detail)
 
-    fun webdav(event: String, detail: String = "") =
-        t("WebDAV", event, detail)
-
     fun shareSchedule(event: String, detail: String = "") =
         t("口令分享", event, detail)
 }

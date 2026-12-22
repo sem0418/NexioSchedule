@@ -1,4 +1,4 @@
-/** 备份与同步页：本机文件与 WebDAV 记录同页，写入目标由用户明确选择。 */
+/** 本地备份与恢复页面。 */
 package com.haooz.chedule.ui.activities
 
 import androidx.compose.foundation.background
@@ -30,12 +30,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.haooz.chedule.data.backup.BackupFileController
 import com.haooz.chedule.data.backup.BackupFileInfo
-import com.haooz.chedule.data.backup.BackupInfo
 import com.haooz.chedule.data.backup.BackupPayload
-import com.haooz.chedule.data.backup.BackupResult
 import com.haooz.chedule.data.backup.NoopBackupFileController
-import com.haooz.chedule.data.backup.RestoreResult
-import com.haooz.chedule.data.backup.WebDavManager
 import com.haooz.chedule.data.backup.agendaItemsCountInBackup
 import com.haooz.chedule.data.backup.encodeBackupJson
 import com.haooz.chedule.data.backup.parseBackupPayload
@@ -48,8 +44,6 @@ import com.haooz.chedule.data.platform.showToast
 import com.haooz.chedule.data.repo.CourseRepository
 import com.haooz.chedule.data.storage.AppStorage
 import com.haooz.chedule.data.util.formatCompactStamp
-import com.haooz.chedule.data.util.formatDateTimeMinute
-import com.haooz.chedule.data.util.localDateTimeAt
 import com.haooz.chedule.data.util.nowLocalDateTime
 import com.haooz.chedule.data.util.parseCompactStamp
 import com.haooz.chedule.i18n.BackupStr
@@ -58,8 +52,6 @@ import com.haooz.nexioui.dropdown.OptionDropdownMenu
 import com.haooz.chedule.ui.components.pageTopExtra
 import com.haooz.nexioui.cardexpand.CardExpand
 import com.haooz.chedule.ui.components.text.material.Text as Text
-import com.haooz.chedule.ui.navigation.AppRoute
-import com.haooz.chedule.ui.navigation.LocalAppRouter
 import com.haooz.chedule.ui.utils.courseToShareMap
 import com.haooz.chedule.viewmodel.CourseViewModel
 import com.haooz.chedule.viewmodel.ScheduleViewModel
@@ -125,7 +117,6 @@ object BackupCenterPrefs {
     private const val STORE = "backup_center"
     private const val KEY_SNAPSHOT = "snapshot_before_restore"
     private const val KEY_LAST_BACKUP = "last_backup_at"
-    private const val KEY_TARGET = "backup_target"
 
     private val prefs get() = AppStorage.store(STORE)
 
@@ -136,13 +127,6 @@ object BackupCenterPrefs {
     var lastBackupAt: Long
         get() = prefs.getLong(KEY_LAST_BACKUP, 0L)
         set(value) = prefs.edit { putLong(KEY_LAST_BACKUP, value) }
-
-    /** 上次选的备份目标；页面每次打开沿用，不用重选。未设置过按本机。 */
-    internal var backupTarget: BackupTarget
-        get() = prefs.getString(KEY_TARGET, "").let { raw ->
-            BackupTarget.entries.firstOrNull { it.name == raw } ?: BackupTarget.Local
-        }
-        set(value) = prefs.edit { putString(KEY_TARGET, value.name) }
 
     /** 最近一次备份时间；组合期读它，备份完成后设置页入口摘要即时刷新。 */
     private val lastBackupTick = mutableLongStateOf(0L)
@@ -157,37 +141,11 @@ object BackupCenterPrefs {
 
 // ── 记录模型 ────────────────────────────────────────────────
 
-/** 备份写到哪里。 */
-internal enum class BackupTarget { Local, Cloud, Both }
-
-/** 备份范围；云端固定全量，单课表只对本机有意义。 */
+/** 备份范围。 */
 private enum class BackupScope { All, Single }
 
-private enum class BackupSource { Local, Cloud }
-
-/** 一条可恢复的记录：本机文件或云端备份。 */
-private data class BackupRecord(
-    val source: BackupSource,
-    val id: String,
-    val fileName: String,
-    val title: String,
-    val timestamp: String,
-    val detail: String,
-    val stamp: String,
-)
-
-/** 待确认的恢复来源：本机文件已解析，云端已下载 data 段。 */
-private sealed interface RestoreSource {
-    data class Local(val payload: BackupPayload) : RestoreSource
-    data class Cloud(val backupId: String, val data: Map<String, Any>) : RestoreSource
-}
-
-private class PendingRestore(val label: String, val source: RestoreSource) {
-    val destructive: Boolean
-        get() = when (source) {
-            is RestoreSource.Local -> source.payload is BackupPayload.Full
-            is RestoreSource.Cloud -> true
-        }
+private class PendingRestore(val label: String, val payload: BackupPayload) {
+    val destructive: Boolean get() = payload is BackupPayload.Full
 }
 
 private val STAMP_REGEX = Regex("""\d{8}_\d{6}""")
@@ -198,26 +156,6 @@ private fun daysSince(stamp: String): Long? {
     val date = parseCompactStamp(stamp)?.date ?: return null
     return date.daysUntil(Clock.System.todayIn(TimeZone.currentSystemDefault())).toLong()
 }
-
-private fun BackupFileInfo.toRecord() = BackupRecord(
-    source = BackupSource.Local,
-    id = id,
-    fileName = fileName,
-    title = if (isFullBackup) BackupStr.fullBackup() else scheduleName ?: fileName,
-    timestamp = timestamp,
-    detail = BackupStr.localRecordDetailN(scheduleCount),
-    stamp = stampOf(fileName),
-)
-
-private fun BackupInfo.toRecord() = BackupRecord(
-    source = BackupSource.Cloud,
-    id = backupId,
-    fileName = fileName,
-    title = BackupStr.fullBackup(),
-    timestamp = backupTime,
-    detail = BackupStr.cloudRecordDetail(),
-    stamp = stampOf(fileName),
-)
 
 // ── 文件名与数据组装 ─────────────────────────────────────────
 
@@ -330,7 +268,6 @@ private suspend fun applyPayload(
             }
 
             is BackupPayload.Full -> {
-                // 与本机/云端同一入口：内部先过日历授权闸，再逐条把日程写回系统日历
                 restoreFullBackup(payload.data, repository)
                 onHolidayDataChanged()
             }
@@ -346,7 +283,6 @@ private suspend fun applyPayload(
 /** 页面全部可变状态与动作；Composable 只负责渲染。 */
 private class BackupCenterState(
     private val files: BackupFileController,
-    private val webDav: WebDavManager,
     private val scope: CoroutineScope,
     private val courseViewModel: CourseViewModel,
     private val scheduleViewModel: ScheduleViewModel,
@@ -354,15 +290,9 @@ private class BackupCenterState(
     private val onHolidayDataChanged: () -> Unit,
     private val bottomAction: BackupBottomActionState,
 ) {
-    var records by mutableStateOf<List<BackupRecord>>(emptyList())
-        private set
-    var localCount by androidx.compose.runtime.mutableIntStateOf(0)
-        private set
-    var cloudCount by androidx.compose.runtime.mutableIntStateOf(0)
+    var records by mutableStateOf<List<BackupFileInfo>>(emptyList())
         private set
     var scanning by mutableStateOf(true)
-        private set
-    var lastSyncAt by mutableLongStateOf(webDav.lastSyncTime)
         private set
 
     /** 本机备份目录展示文本，以及是否已获得 SAF 长期授权。 */
@@ -378,49 +308,29 @@ private class BackupCenterState(
             bottomAction.busy = value
         }
 
-    var target by mutableStateOf(BackupCenterPrefs.backupTarget)
-        private set
     var backupScope by mutableStateOf(BackupScope.All)
     var scheduleName by mutableStateOf("")
     var expanded by mutableStateOf(false)
     var pendingRestore by mutableStateOf<PendingRestore?>(null)
-    var pendingDelete by mutableStateOf<BackupRecord?>(null)
-
-    init {
-        // 上次选的「云端 / 两者」在云端未配置时退回本机：只影响本次展示，不覆盖用户的选择，
-        // 配好 WebDAV 后重新打开仍是上次那档。
-        if (target != BackupTarget.Local && !cloudReady) target = BackupTarget.Local
-        // 平台没有本机备份（桌面 / iOS 的空实现）时别停在「本机」，否则立即备份永远点不动
-        if (target == BackupTarget.Local && !localAvailable && cloudReady) target = BackupTarget.Cloud
-    }
+    var pendingDelete by mutableStateOf<BackupFileInfo?>(null)
 
     val localAvailable: Boolean get() = files !is NoopBackupFileController
-    val cloudReady: Boolean get() = webDav.isConfigured()
     val canChooseBackupDirectory: Boolean get() = files.canChooseBackupDirectory()
-    val visibleRecords: List<BackupRecord> get() = records.take(HISTORY_PREVIEW)
-    val moreRecords: List<BackupRecord> get() = records.drop(HISTORY_PREVIEW)
+    val visibleRecords: List<BackupFileInfo> get() = records.take(HISTORY_PREVIEW)
+    val moreRecords: List<BackupFileInfo> get() = records.drop(HISTORY_PREVIEW)
 
     fun refresh() {
         scope.launch {
             scanning = true
             val local = withContext(ioDispatcher) {
                 runCatching { files.listBackups() }.getOrDefault(emptyList())
-            }.map { it.toRecord() }
+            }
             val dir = withContext(ioDispatcher) {
                 files.backupDirectoryLabel() to files.isBackupDirectoryAuthorized()
             }
-            val cloudResult = if (cloudReady) {
-                webDav.listBackupsResult()
-            } else {
-                Result.success(emptyList())
-            }
-            val cloud = cloudResult.getOrDefault(emptyList()).map { it.toRecord() }
             backupDirLabel = dir.first
             backupDirAuthorized = dir.second
-            records = (local + cloud).sortedByDescending { it.stamp }
-            localCount = local.size
-            cloudCount = cloud.size
-            lastSyncAt = webDav.lastSyncTime
+            records = local.sortedByDescending { stampOf(it.fileName) }
             scanning = false
         }
     }
@@ -442,67 +352,46 @@ private class BackupCenterState(
 
     fun backupNow() {
         if (busy != null) return
-        val toLocal = target != BackupTarget.Cloud
-        val toCloud = target != BackupTarget.Local
-        when {
-            toLocal && !localAvailable -> return showToast(BackupStr.localBackupUnsupported())
-            toCloud && !cloudReady -> return showToast(BackupStr.configureWebDavFirst())
-            toLocal && backupScope == BackupScope.Single && scheduleName.isEmpty() ->
-                return showToast(BackupStr.selectScheduleToBackupFirst())
+        if (!localAvailable) return showToast(BackupStr.localBackupUnsupported())
+        if (backupScope == BackupScope.Single && scheduleName.isEmpty()) {
+            return showToast(BackupStr.selectScheduleToBackupFirst())
         }
         scope.launch {
             busy = BackupStr.backingUp()
-            val localResult = if (toLocal) {
-                runCatching {
-                    writeBackup(files, backupFileName(backupScope, scheduleName), buildBackupData(backupScope, scheduleName))
-                        .getOrThrow()
-                }
-            } else null
-            val cloudResult = if (toCloud) webDav.backupAllData(CourseRepository()) else null
+            val result = runCatching {
+                writeBackup(
+                    files,
+                    backupFileName(backupScope, scheduleName),
+                    buildBackupData(backupScope, scheduleName),
+                ).getOrThrow()
+            }
             busy = null
-            val lines = buildList {
-                localResult?.let { result ->
-                    add(
-                        result.fold(
-                            onSuccess = { BackupStr.backupLocalOk() },
-                            onFailure = { BackupStr.backupLocalFailedN(it.message ?: BackupStr.formatError()) },
-                        ),
-                    )
-                }
-                when (cloudResult) {
-                    is BackupResult.Success -> add(BackupStr.backupCloudOk())
-                    is BackupResult.Error -> add(BackupStr.backupCloudFailedN(cloudResult.message))
-                    null -> Unit
-                }
-            }
-            if (localResult?.isSuccess == true || cloudResult is BackupResult.Success) {
-                BackupCenterPrefs.noteBackupNow()
-            }
-            showToast(lines.joinToString("\n"), longDuration = true)
+            val message = result.fold(
+                onSuccess = {
+                    BackupCenterPrefs.noteBackupNow()
+                    BackupStr.backupLocalOk()
+                },
+                onFailure = { BackupStr.backupLocalFailedN(it.message ?: BackupStr.formatError()) },
+            )
+            showToast(message, longDuration = true)
             refresh()
         }
     }
 
     /** 先读出内容再弹确认框，非法文件在确认前就被拦下。 */
-    fun requestRestore(record: BackupRecord) {
+    fun requestRestore(record: BackupFileInfo) {
         if (busy != null) return
         scope.launch {
             busy = BackupStr.loadingBackup()
-            val source = withContext(ioDispatcher) {
-                when (record.source) {
-                    BackupSource.Local -> runCatching {
-                        val json = files.readBackupFile(record.id)
-                            ?: throw IllegalStateException(BackupStr.noRestorableFile())
-                        RestoreSource.Local(parseBackupPayload(json))
-                    }
-                    BackupSource.Cloud -> webDav.downloadBackupData(record.id).fold(
-                        onSuccess = { Result.success<RestoreSource>(RestoreSource.Cloud(record.id, it)) },
-                        onFailure = { Result.failure(it) },
-                    )
+            val parsed = withContext(ioDispatcher) {
+                runCatching {
+                    val json = files.readBackupFile(record.id)
+                        ?: throw IllegalStateException(BackupStr.noRestorableFile())
+                    parseBackupPayload(json)
                 }
             }
             busy = null
-            source.fold(
+            parsed.fold(
                 onSuccess = { pendingRestore = PendingRestore(record.fileName, it) },
                 onFailure = { showToast(BackupStr.unrecognizedBackupN(it.message ?: BackupStr.formatError())) },
             )
@@ -516,7 +405,7 @@ private class BackupCenterState(
                 val parsed = withContext(ioDispatcher) { runCatching { parseBackupPayload(json) } }
                 parsed.fold(
                     onSuccess = {
-                        pendingRestore = PendingRestore(name ?: BackupStr.externalFile(), RestoreSource.Local(it))
+                        pendingRestore = PendingRestore(name ?: BackupStr.externalFile(), it)
                     },
                     onFailure = {
                         showToast(BackupStr.unrecognizedBackupN(it.message ?: BackupStr.formatError()))
@@ -539,33 +428,13 @@ private class BackupCenterState(
                     return@launch
                 }
             }
-            val result = when (val source = pending.source) {
-                is RestoreSource.Local -> applyPayload(
-                    payload = source.payload,
-                    courseViewModel = courseViewModel,
-                    scheduleViewModel = scheduleViewModel,
-                    settingsViewModel = settingsViewModel,
-                    onHolidayDataChanged = onHolidayDataChanged,
-                )
-
-                is RestoreSource.Cloud -> {
-                    val restored = webDav.restoreBackup(source.backupId, CourseRepository())
-                    if (restored is RestoreResult.Success) {
-                        withContext(ioDispatcher) {
-                            courseViewModel.reloadCourses().join()
-                            scheduleViewModel.refreshScheduleList()
-                            settingsViewModel.refreshSettings()
-                        }
-                        Result.success(Unit)
-                    } else {
-                        Result.failure(
-                            IllegalStateException(
-                                (restored as? RestoreResult.Error)?.message ?: BackupStr.formatError()
-                            )
-                        )
-                    }
-                }
-            }
+            val result = applyPayload(
+                payload = pending.payload,
+                courseViewModel = courseViewModel,
+                scheduleViewModel = scheduleViewModel,
+                settingsViewModel = settingsViewModel,
+                onHolidayDataChanged = onHolidayDataChanged,
+            )
             busy = null
             result.fold(
                 onSuccess = {
@@ -582,32 +451,13 @@ private class BackupCenterState(
         pendingDelete = null
         scope.launch {
             val ok = withContext(ioDispatcher) {
-                when (record.source) {
-                    BackupSource.Local ->
-                        runCatching { files.deleteBackupFile(record.id) }.getOrDefault(false)
-                    BackupSource.Cloud ->
-                        runCatching { webDav.deleteBackup(record.id) }.getOrNull()?.isSuccess == true
-                }
+                runCatching { files.deleteBackupFile(record.id) }.getOrDefault(false)
             }
             showToast(if (ok) CommonStr.deleteSuccess() else BackupStr.deleteFailedNotWritable())
             refresh()
         }
     }
 
-    fun chooseTarget(value: BackupTarget) {
-        if (value == target) return
-        if (value != BackupTarget.Local && !cloudReady) {
-            showToast(BackupStr.configureWebDavFirst())
-            return
-        }
-        if (value != BackupTarget.Cloud && !localAvailable) {
-            showToast(BackupStr.localBackupUnsupported())
-            return
-        }
-        target = value
-        BackupCenterPrefs.backupTarget = value
-        if (value != BackupTarget.Local) backupScope = BackupScope.All
-    }
 }
 
 // ── 页面 ────────────────────────────────────────────────────
@@ -620,19 +470,16 @@ fun BackupCenterScreen(
     onHolidayDataChanged: () -> Unit = {},
     bottomAction: BackupBottomActionState = remember { BackupBottomActionState() },
 ) {
-    val appRouter = LocalAppRouter.current
     val scope = rememberCoroutineScope()
     val holidayCallback by rememberUpdatedState(onHolidayDataChanged)
-    val webDav = remember { WebDavManager { holidayCallback() } }
     val courseViewModel = courseViewModel()
     val scheduleViewModel = scheduleViewModel()
     val settingsViewModel = settingsViewModel()
     val scheduleNames by scheduleViewModel.scheduleNames.collectAsState()
 
-    val state = remember(backupFileController, webDav) {
+    val state = remember(backupFileController) {
         BackupCenterState(
             files = backupFileController,
-            webDav = webDav,
             scope = scope,
             courseViewModel = courseViewModel,
             scheduleViewModel = scheduleViewModel,
@@ -643,14 +490,14 @@ fun BackupCenterScreen(
     }
     LaunchedEffect(state) { state.refresh() }
     LaunchedEffect(state.busy, state.backupScope, state.scheduleName) {
-        bottomAction.enabled = state.busy == null &&
+        bottomAction.enabled = state.localAvailable && state.busy == null &&
             (state.backupScope == BackupScope.All || state.scheduleName.isNotEmpty())
     }
     LaunchedEffect(scheduleNames) {
         if (state.scheduleName !in scheduleNames) state.scheduleName = scheduleNames.firstOrNull().orEmpty()
     }
     val latest = state.records.firstOrNull()
-    val days = latest?.let { daysSince(it.stamp) }
+    val days = latest?.let { daysSince(stampOf(it.fileName)) }
     val headline = when {
         latest == null -> BackupStr.headlineNoBackup()
         days == null -> latest.timestamp
@@ -664,18 +511,9 @@ fun BackupCenterScreen(
         days != null && days > 1 -> BackupStr.statusSuggested()
         else -> BackupStr.statusProtected()
     }
-    // 上次备份时间与本机/云端份数分两行，时间较长时不会把份数挤出卡片
-    val statusDetail = if (latest == null) {
-        BackupStr.statusCountsN(state.localCount, state.cloudCount)
-    } else {
-        "${BackupStr.statusLastBackupN(latest.timestamp)}\n" +
-            BackupStr.statusCountsN(state.localCount, state.cloudCount)
-    }
-    val lastSyncText = if (state.lastSyncAt > 0L) {
-        localDateTimeAt(state.lastSyncAt).formatDateTimeMinute()
-    } else {
-        BackupStr.neverSynced()
-    }
+    val backupCount = BackupStr.backupCountN(state.records.size)
+    val statusDetail = if (latest == null) backupCount
+        else "${BackupStr.statusLastBackupN(latest.timestamp)}\n$backupCount"
 
     val isTablet = isTabletWidth()
     val horizontalPadding = if (isTablet) Metrics.pageHorizontalTablet else Metrics.pageHorizontal
@@ -720,43 +558,7 @@ fun BackupCenterScreen(
                 Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(0.dp)) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         OptionDropdownMenu(
-                            title = BackupStr.targetSection(),
-                            summary = when (state.target) {
-                                BackupTarget.Local -> BackupStr.targetLocalHint()
-                                BackupTarget.Cloud -> BackupStr.targetCloudHint()
-                                BackupTarget.Both -> BackupStr.targetBothHint()
-                            },
-                            entry = DropdownEntry(
-                                items = listOf(
-                                    DropdownItem(
-                                        text = BackupStr.targetLocal(),
-                                        selected = state.target == BackupTarget.Local,
-                                        onClick = { state.chooseTarget(BackupTarget.Local) },
-                                    ),
-                                    DropdownItem(
-                                        text = BackupStr.targetCloud(),
-                                        selected = state.target == BackupTarget.Cloud,
-                                        onClick = {
-                                            if (state.cloudReady) state.chooseTarget(BackupTarget.Cloud)
-                                            else appRouter.navigate(AppRoute.WebDavSettings)
-                                        },
-                                    ),
-                                    DropdownItem(
-                                        text = BackupStr.targetBoth(),
-                                        selected = state.target == BackupTarget.Both,
-                                        onClick = {
-                                            if (state.cloudReady) state.chooseTarget(BackupTarget.Both)
-                                            else appRouter.navigate(AppRoute.WebDavSettings)
-                                        },
-                                    ),
-                                ),
-                            ),
-                            collapseOnSelection = true,
-                            liquidGlassBackdrop = liquidGlassBackdrop,
-                        )
-                        OptionDropdownMenu(
                             title = BackupStr.backupModeLabel(),
-                            summary = if (state.target == BackupTarget.Local) null else BackupStr.cloudOnlyFullMode(),
                             entry = DropdownEntry(
                                 items = listOf(
                                     DropdownItem(
@@ -771,14 +573,12 @@ fun BackupCenterScreen(
                                     ),
                                 ),
                             ),
-                            enabled = state.target == BackupTarget.Local,
                             collapseOnSelection = true,
                             liquidGlassBackdrop = liquidGlassBackdrop,
                         )
                         OptionDropdownMenu(
                             title = BackupStr.selectSchedule(),
                             summary = when {
-                                state.target != BackupTarget.Local -> BackupStr.fullBackupNoSelection()
                                 state.backupScope == BackupScope.All -> BackupStr.fullBackupNoSelection()
                                 state.scheduleName.isEmpty() -> BackupStr.selectScheduleToBackup()
                                 else -> null
@@ -792,8 +592,7 @@ fun BackupCenterScreen(
                                     )
                                 },
                             ),
-                            enabled = state.target == BackupTarget.Local &&
-                                state.backupScope == BackupScope.Single &&
+                            enabled = state.backupScope == BackupScope.Single &&
                                 scheduleNames.isNotEmpty(),
                             collapseOnSelection = true,
                             liquidGlassBackdrop = liquidGlassBackdrop,
@@ -857,15 +656,6 @@ fun BackupCenterScreen(
                 SmallTitle(text = BackupStr.otherOperations())
                 Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(0.dp)) {
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        ArrowPreference(
-                            title = BackupStr.webDavBackup(),
-                            summary = if (state.cloudReady) {
-                                BackupStr.cloudConfiguredN(lastSyncText)
-                            } else {
-                                BackupStr.webDavBackupSummary()
-                            },
-                            onClick = { appRouter.navigate(AppRoute.WebDavSettings) },
-                        )
                         if (state.canChooseBackupDirectory) {
                             ArrowPreference(
                                 title = BackupStr.backupFolder(),
@@ -896,11 +686,8 @@ fun BackupCenterScreen(
         summary = restore?.let {
             restoreSummary(
                 label = it.label,
-                data = when (val source = it.source) {
-                    is RestoreSource.Local -> (source.payload as? BackupPayload.Full)?.data
-                    is RestoreSource.Cloud -> source.data
-                },
-                single = (it.source as? RestoreSource.Local)?.payload as? BackupPayload.Single,
+                data = (it.payload as? BackupPayload.Full)?.data,
+                single = it.payload as? BackupPayload.Single,
                 currentNames = scheduleNames,
                 snapshotEnabled = BackupCenterPrefs.snapshotBeforeRestore && state.localAvailable,
             )
@@ -925,14 +712,14 @@ fun BackupCenterScreen(
 /** 记录行：点开是「恢复 / 删除」两个动作，与设置页的下拉一致。 */
 @Composable
 private fun RecordRow(
-    record: BackupRecord,
+    record: BackupFileInfo,
     backdrop: com.haooz.softglass.backdrop.GlassBackdrop?,
     onRestore: () -> Unit,
     onDelete: () -> Unit,
 ) {
     OptionDropdownMenu(
-        title = record.title,
-        summary = "${record.timestamp} · ${record.detail}",
+        title = if (record.isFullBackup) BackupStr.fullBackup() else record.scheduleName ?: record.fileName,
+        summary = "${record.timestamp} · ${BackupStr.localRecordDetailN(record.scheduleCount)}",
         entry = DropdownEntry(
             items = listOf(
                 DropdownItem(text = BackupStr.restore(), onClick = onRestore),

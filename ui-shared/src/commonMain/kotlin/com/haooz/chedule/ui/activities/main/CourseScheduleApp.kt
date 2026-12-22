@@ -57,8 +57,6 @@ import com.haooz.chedule.data.appearance.AppearanceConfig
 import com.haooz.chedule.data.appearance.CardRefractionLevel
 import com.haooz.chedule.data.backup.NoopScheduleFileController
 import com.haooz.chedule.data.backup.ScheduleFileController
-import com.haooz.chedule.data.backup.SyncManager
-import com.haooz.chedule.data.backup.WebDavManager
 import com.haooz.chedule.data.holiday.HolidayManager
 import com.haooz.chedule.data.model.TeachingWeekReorganization
 import com.haooz.chedule.data.platform.UpdateController
@@ -339,21 +337,7 @@ fun CourseScheduleApp(
             )
         }
 
-        // ── 5. 副作用：云同步与生命周期刷新 ──
-        LaunchedEffect(privacyConsented) {
-            if (!privacyConsented) return@LaunchedEffect
-            val syncManager = SyncManager.getInstance()
-            val repository = CourseRepository()
-            val webDavManager = WebDavManager { onHolidayDataChanged() }
-            syncManager.start(repository, webDavManager)
-            // 备份/恢复后刷新 ViewModel 内存缓存
-            syncManager.onSyncCompleted = {
-                viewModel.refreshEssentialData()
-                viewModel.reloadCourses()
-                settingsViewModel.refreshSettings()
-            }
-        }
-
+        // ── 5. 生命周期刷新 ──
         LaunchedEffect(resumeCount) {
             // 作息按日期自动切换：跨过生效日期补一次提醒重排，只比对 prefs key，冷启动也跑
             withContext(ioDispatcher) {

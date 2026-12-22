@@ -445,53 +445,18 @@ final class NativeHeaderSmokeTests: XCTestCase {
         XCTAssertEqual(app.navigationBars.count, 0)
     }
 
-    func testNativeBackupNestedLocalBackupWebDavKeyboardAndBottomActions() throws {
+    func testNativeLocalBackupActions() throws {
         try requireExpandedRoutes()
         try requirePhoneWidthSettings()
         showSettings()
-        open("备份与同步")
-        requireNativeHeader("备份与同步")
-        let localBackupY = open("本地备份")
+        open("本地备份")
         requireNativeHeader("本地备份")
-        XCTAssertTrue(item("备份模式").exists, "Original local backup mode control missing")
-        capture("Local backup - native nested page with original controls")
+        XCTAssertTrue(item("备份模式").exists)
+        XCTAssertTrue(item("立即备份").exists)
+        XCTAssertTrue(item("从文件恢复").exists)
+        capture("Local backup - native header and file actions")
         nativeBack()
-        requireNativeHeader("备份与同步")
-        XCTAssertEqual(item("本地备份").frame.minY, localBackupY, accuracy: 3,
-                       "Nested LocalBackup pop changed retained native Backup state")
-        let backupWebDavY = open("WebDAV 云同步")
-        requireNativeHeader("WebDAV 云同步")
-        XCTAssertTrue(app.navigationBars.buttons["测试连接"].exists,
-                      "Connection test action missing from native header")
-        XCTAssertTrue(item("同步到云端").exists, "Original bottom backup button missing")
-        XCTAssertTrue(item("从云端恢复").exists, "Original bottom restore button missing")
-        XCTAssertEqual(app.keyboards.count, 0, "Navigation raised keyboard without user input")
-        capture("WebDAV - original inputs and bottom actions")
-        app.navigationBars.buttons["测试连接"].tap()
-        let feedback = app.staticTexts.matching(NSPredicate(format:
-            "label CONTAINS %@ OR label CONTAINS %@ OR label CONTAINS %@ OR label CONTAINS %@ OR label CONTAINS %@",
-            "连接成功", "连接失败", "认证失败", "服务器返回", "请先配置服务器信息")).firstMatch
-        XCTAssertTrue(feedback.waitForExistence(timeout: 15),
-                      "Connection test has no original status/configuration feedback: \(app.debugDescription)")
-        print("WEBDAV_ACTION_DIAGNOSTIC feedback=\(feedback.label.debugDescription) " +
-              "tree=\(app.debugDescription)")
-        capture("WebDAV - original connection test feedback")
-
-        // The existing CMP NativeTextField is a UIKit UITextView on iOS, not UITextField.
-        let textField = app.textViews.firstMatch
-        XCTAssertTrue(textField.waitForExistence(timeout: 5), app.debugDescription)
-        textField.tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5),
-                      "Explicit input tap did not open the keyboard")
-        capture("WebDAV - explicitly opened native keyboard")
-        nativeBack()
-        requireNativeHeader("备份与同步")
-        XCTAssertEqual(app.keyboards.count, 0, "Native page keyboard remained after pop")
-        XCTAssertEqual(item("WebDAV 云同步").frame.minY, backupWebDavY, accuracy: 3,
-                       "Retained native Backup scroll state changed")
-        capture("WebDAV - returned to retained native Backup")
-        nativeBack()
-        XCTAssertEqual(app.navigationBars.count, 0, "Popping Backup did not return to Compose settings")
+        XCTAssertEqual(app.navigationBars.count, 0, "Popping Local Backup did not return to settings")
     }
 
     /// 问题反馈 / 捐赠支持从设置页底部直达，不再经关于应用页。
@@ -588,10 +553,10 @@ final class NativeHeaderSmokeTests: XCTestCase {
         try requireExpandedRoutes()
         try requirePhoneWidthSettings()
         showSettings()
-        open("备份与同步")
-        requireNativeHeader("备份与同步")
-        open("本地备份")
-        requireNativeHeader("本地备份")
+        open("关于应用")
+        requireNativeHeader("关于应用")
+        open("开源协议")
+        requireNativeHeader("开源协议")
         XCTAssertFalse(item("主界面").exists,
                        "The root row label leaked outside the back menu: \(app.debugDescription)")
 

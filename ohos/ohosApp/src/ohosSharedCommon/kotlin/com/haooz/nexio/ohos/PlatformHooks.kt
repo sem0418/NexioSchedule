@@ -30,7 +30,7 @@ expect fun installPlatformStorage()
 expect fun createScheduleFileController(): ScheduleFileController
 
 /**
- * 本地备份目录（备份中心列表、导出、WebDAV 覆盖恢复共用）。
+ * 本地备份目录（备份历史、导出和恢复共用）。
  *
  * 鸿蒙实现落在应用私有目录 `filesDir/Neixo_Schedule`，不依赖 SAF 一类的授权。
  */

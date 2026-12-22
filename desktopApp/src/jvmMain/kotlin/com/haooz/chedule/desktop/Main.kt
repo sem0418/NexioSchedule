@@ -40,7 +40,6 @@ import com.haooz.chedule.ui.activities.CommunicationScreen
 import com.haooz.chedule.ui.activities.CourseTimeSettingsScreen
 import com.haooz.chedule.ui.activities.LicenseScreen
 import com.haooz.chedule.ui.activities.PrivacyPolicyScreen
-import com.haooz.chedule.ui.activities.WebDavSettingsScreen
 import com.haooz.chedule.ui.activities.WidgetIntroScreen
 import com.haooz.chedule.ui.components.DocumentPageScaffold
 import com.haooz.chedule.ui.components.text.miuix.Text as Text
@@ -129,7 +128,6 @@ private enum class DesktopPage {
     AppreciateAuthor,
     AddCourse,
     WidgetIntro,
-    WebDavSettings,
     CourseEdit;
 
     fun displayTitle(): String = when (this) {
@@ -143,7 +141,6 @@ private enum class DesktopPage {
         AppreciateAuthor -> com.haooz.chedule.i18n.DesktopStr.appreciateAuthor()
         AddCourse -> com.haooz.chedule.i18n.DesktopStr.addCourse()
         WidgetIntro -> com.haooz.chedule.i18n.DesktopStr.widgetIntro()
-        WebDavSettings -> com.haooz.chedule.i18n.DesktopStr.webDavSettings()
         CourseEdit -> com.haooz.chedule.i18n.DesktopStr.courseEdit()
     }
 }
@@ -184,10 +181,6 @@ private fun DesktopShell() {
                             scrollBehavior = scrollBehavior,
                         )
                         DesktopPage.Home -> Unit // 上面已分流，不可达
-                        // WebDAV 云同步（节假日副作用回调桌面端给空实现）
-                        DesktopPage.WebDavSettings -> WebDavSettingsScreen(
-                            scrollBehavior = scrollBehavior,
-                        )
                         // 赞赏作者（捐赠明细，走 :core 的 AppreciationFetcher）
                         DesktopPage.AppreciateAuthor -> AppreciateAuthorScreen(
                             scrollBehavior = scrollBehavior,

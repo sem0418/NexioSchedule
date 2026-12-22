@@ -452,16 +452,10 @@ internal fun settingsSearchIndex(
         )
     }
 
-    // ── 备份与同步 ──
+    // ── 本地备份 ──
     val backup = SettingsSearchGroup.Backup
     val backupSection = BackupStr.backupSection()
     add(entry(backup, SettingsStr.scheduleBackup(), AppRoute.ScheduleBackup))
-    add(
-        entry(
-            backup, BackupStr.targetSection(), AppRoute.ScheduleBackup,
-            section = backupSection,
-        )
-    )
     // 这两行常显（不适用时只是变灰），不是折叠块，按「本页有什么」收进来
     add(
         entry(
@@ -473,12 +467,6 @@ internal fun settingsSearchIndex(
         entry(
             backup, BackupStr.selectSchedule(), AppRoute.ScheduleBackup,
             section = backupSection,
-        )
-    )
-    add(
-        entry(
-            backup, BackupStr.webDavBackup(), AppRoute.WebDavSettings,
-            summary = BackupStr.webDavBackupSummary(), section = backupSection,
         )
     )
     add(
@@ -772,7 +760,7 @@ private fun SettingsSearchGroupIcon(group: SettingsSearchGroup) {
         SettingsSearchGroup.Widget -> HomeScreenWidgetIcon()
         SettingsSearchGroup.Personalization -> PersonalizationIcon()
         SettingsSearchGroup.ImportExport -> ImportExportIcon()
-        SettingsSearchGroup.Backup -> BackupSyncIcon()
+        SettingsSearchGroup.Backup -> LocalBackupIcon()
         SettingsSearchGroup.Update -> UpdateSettingsIcon()
         SettingsSearchGroup.About -> AboutAppIcon()
         SettingsSearchGroup.Donate -> DonateIcon()

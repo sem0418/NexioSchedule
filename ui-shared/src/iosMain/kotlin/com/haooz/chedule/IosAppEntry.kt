@@ -61,7 +61,6 @@ import com.haooz.chedule.ui.navigation.ScheduleSettingsRoute
 import com.haooz.chedule.ui.navigation.SettingsRoute
 import com.haooz.chedule.ui.navigation.UpdatePreferencesRoute
 import com.haooz.chedule.ui.navigation.UpdateSettingsRoute
-import com.haooz.chedule.ui.navigation.WebDavSettingsRoute
 import com.haooz.chedule.ui.navigation.CampusCookieCaptureRoute
 import com.haooz.chedule.ui.navigation.WebImportRoute
 import com.haooz.chedule.ui.navigation.WidgetIntroRoute
@@ -367,12 +366,6 @@ internal fun NexioIosRouteContent(router: AppRouter, route: AppRoute) {
                     },
                 )
             }
-            // WebDAV：备份/恢复本体已在 :core；恢复成功后要重排提醒
-            AppRoute.WebDavSettings -> WebDavSettingsRoute(
-                router = router,
-                backupFileController = backupFileController,
-                onHolidayDataChanged = onHolidayDataChanged,
-            )
             AppRoute.ImportExport -> ScheduleExportRoute(
                 router = router,
                 scheduleFileController = fileController,

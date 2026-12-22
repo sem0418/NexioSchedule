@@ -73,7 +73,7 @@ sealed interface AppRoute {
         override val id: String get() = "appreciate_author"
     }
 
-    /** 备份与同步。 */
+    /** 本地备份。 */
     data object ScheduleBackup : AppRoute {
         override val id: String get() = "schedule_backup"
     }
@@ -96,11 +96,6 @@ sealed interface AppRoute {
     /** 节假日与调休（「节假日与调休」）。 */
     data object HolidaySettings : AppRoute {
         override val id: String get() = "holiday_settings"
-    }
-
-    /** WebDAV 云同步。 */
-    data object WebDavSettings : AppRoute {
-        override val id: String get() = "webdav_settings"
     }
 
     /** 上课时间（「上课时间」）。 */
@@ -158,7 +153,6 @@ sealed interface AppRoute {
             WidgetIntro.id -> WidgetIntro
             CourseReminder.id -> CourseReminder
             HolidaySettings.id -> HolidaySettings
-            WebDavSettings.id -> WebDavSettings
             CourseTimeSettings.id -> CourseTimeSettings
             CourseManage.id -> CourseManage
             "educational_import", WebImport.id -> WebImport

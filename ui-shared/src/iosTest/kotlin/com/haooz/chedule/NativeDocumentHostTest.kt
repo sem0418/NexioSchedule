@@ -177,8 +177,7 @@ class NativeDocumentHostTest {
             AppRoute.WidgetIntro to "桌面小部件",
             AppRoute.CourseReminder to "课程提醒",
             AppRoute.HolidaySettings to "节假日与调休",
-            AppRoute.WebDavSettings to "WebDAV 云同步",
-            AppRoute.ScheduleBackup to "备份与同步",
+            AppRoute.ScheduleBackup to "本地备份",
             AppRoute.ImportExport to "导出课表",
             AppRoute.About to "关于应用",
             AppRoute.CourseTimeSettings to "上课时间",
@@ -193,21 +192,6 @@ class NativeDocumentHostTest {
             host.completeNativePop(0)
             assertFalse(host.nativePageActive)
         }
-    }
-
-    @Test
-    fun backupChildPagesShareOnlyTheNativeStack() {
-        val host = IosAppHost()
-        host.router.navigate(AppRoute.ScheduleBackup)
-        val backup = host.nativeRouteIds.single()
-        host.router.navigate(AppRoute.WebDavSettings)
-        assertEquals(2, host.nativeRouteIds.size)
-        assertTrue(host.router.popBack())
-        assertEquals(listOf(backup), host.nativeRouteIds)
-        host.completeNativePop(1)
-        host.router.navigate(AppRoute.WebDavSettings)
-        assertEquals(2, host.nativeRouteIds.size)
-        assertEquals(0, host.router.depth)
     }
 
     /** 教务导入也是原生文档：从「课表导入/导出/备份」这些原生页跳进来才不会被上层挡住。 */

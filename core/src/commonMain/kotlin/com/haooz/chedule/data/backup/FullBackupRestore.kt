@@ -6,7 +6,7 @@ import com.haooz.chedule.data.repo.AgendaRepository
 import com.haooz.chedule.data.repo.CourseRepository
 
 /**
- * 全量恢复的唯一入口：本机文件、WebDAV 云端、WebDAV 页的「立即恢复」都走这里。
+ * 从备份恢复全部课表、作息和日程。
  *
  * 日程只在全量备份里出现。恢复前先过日历授权闸 —— 用户拒绝就整体中止，
  * 不留下「课表回来了、日程提醒却没回来」的半截状态；授权通过后先清掉本应用写过的
@@ -16,7 +16,7 @@ import com.haooz.chedule.data.repo.CourseRepository
  * 也不要求日历权限；既有课表恢复语义不受影响。
  */
 suspend fun restoreFullBackup(data: Map<String, Any>, repository: CourseRepository) {
-    // 读侧边界归一化：本机文件路径已在 parseBackupPayload 归一过，WebDAV 直传 Map 在这里兜住（幂等）
+    // 直接传入的备份数据也须走同一套读侧归一化。
     val normalized = normalizeBackupData(data)
     val agendaText = normalized[AGENDA_ITEMS_KEY] as? String
     // 结构校验放在任何写入之前：坏备份不能动本地数据，也不能先弹权限框再报错

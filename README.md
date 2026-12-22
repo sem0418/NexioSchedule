@@ -6,7 +6,7 @@
 
 **一套课表，两种视图 · 液态玻璃 · 本地优先**
 
-周视图与时间轴随课表切换，外观可逐项调到像素级；数据只存在本机的一个 SQLite 库里，备份走你自己选的本地目录或 WebDAV。
+周视图与时间轴随课表切换，外观可逐项调到像素级；数据只存在本机的一个 SQLite 库里，备份文件可保存到本机。
 
 [![Stars](https://img.shields.io/github/stars/HaoZai000/NexioSchedule?style=flat-square&color=yellow)](https://github.com/HaoZai000/NexioSchedule/stargazers)
 [![Downloads](https://img.shields.io/github/downloads/HaoZai000/NexioSchedule/total?style=flat-square&color=orange)](https://github.com/HaoZai000/NexioSchedule/releases)
@@ -77,10 +77,9 @@
 - **教务系统导入**：使用设置里的「教务系统导入」打开[学校教务系统](https://jwgl.cdysxy.com/xtgl/login_slogin.html)。登录后，在「个人课表查询」中选择学年和学期并查询，然后执行导入并选择目标课表。
 - **导出课表**：支持 JSON 和 ICS，导出时可选择课表与保存位置。
 
-## 备份与同步
+## 本地备份
 
 - **本地备份**：全部备份或单独备份某张课表到设备存储，带备份历史列表
-- **WebDAV 云同步**：配置后一键备份 / 恢复，可测试连接
 - **口令分享**：把课表编码成口令分享给他人
 
 ## 课程提醒
@@ -115,10 +114,10 @@
 |---|---|
 | 基本设置 | 开始上课日期、当前周数、本学期总周数、智能显示周末、显示非本周课程、上课时间 |
 | 特色功能 | 课程提醒、节假日与调休、桌面小部件、排班模式 |
-| 数据管理 | 应用个性化、教务系统导入、导出课表、备份与同步 |
+| 数据管理 | 应用个性化、教务系统导入、导出课表、本地备份 |
 | 其他操作 | 开启新学期、更新、关于应用、捐赠支持、问题反馈 |
 
-平板端为双栏布局，左栏直接列出「学期与周次 / 教务系统导入 / 导出课表 / 本地备份 / WebDAV 云同步 / 捐赠支持 / 问题反馈」等目的地。
+平板端为双栏布局，左栏直接列出「学期与周次 / 教务系统导入 / 导出课表 / 本地备份 / 捐赠支持 / 问题反馈」等目的地。
 
 ## 视觉与动效
 

@@ -10,7 +10,7 @@
 |---|---|
 | `androidApp/` | Android 宿主：Single Activity、小部件、课程提醒、Shizuku、穿戴同步、本地 MCP 服务 |
 | `ui-shared/` | 共享 UI：页面、组件、主题、动效、天气、AI 教务导入、i18n（android + jvm + ios） |
-| `core/` | 共享数据层：SQLDelight 表、仓库、备份编解码、节假日、WebDAV、平台接口 |
+| `core/` | 共享数据层：SQLDelight 表、仓库、备份编解码、节假日、平台接口 |
 | `desktopApp/` | 桌面宿主（Compose Desktop / JVM），只有 3 个文件：窗口、JNA 原生能力、`ViewModelStoreOwner` |
 | `native/` | Rust 算子 `libnexio_native`：像素金字塔、模糊、行拷贝、原始像素缓存、顶栏主色、AI 信封加密；Android 走 JNI，其余走 C ABI |
 | `iosApp/` | iOS 宿主（Xcode 工程）+ CourseWidget |

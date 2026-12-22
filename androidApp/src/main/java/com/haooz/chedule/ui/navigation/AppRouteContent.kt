@@ -213,14 +213,6 @@ fun AppRouteContent(
                 },
             )
         }
-        AppRoute.WebDavSettings -> {
-            val context = LocalContext.current
-            WebDavSettingsRoute(
-                router = router,
-                backupFileController = remember { AndroidBackupFileController(context) },
-                onHolidayDataChanged = { CourseReminderHelper.onHolidayDataChanged(context) },
-            )
-        }
         AppRoute.HolidaySettings -> {
             val context = LocalContext.current
             // 节假日数据变更是 Android 专有的平台副作用（提醒 / 勿扰 / 小组件），由宿主注入

@@ -19,7 +19,7 @@ import kotlinx.serialization.json.booleanOrNull
  * - 自定义时间课（isCustomTime=true）不再写 `startSection/endSection`：节次只是占位，
  *   真实时间来自 customStartTime/customEndTime，内存规范值恒为 0/0。
  *
- * 读侧所有入口（[parseBackupPayload]、[restoreFullBackup]、WebDAV 下载）先过
+ * 读侧所有入口（[parseBackupPayload]、[restoreFullBackup]）先过
  * [normalizeBackupRoot] / [normalizeBackupData]，下游校验与写库只见新规范。
  * 归一化是幂等的：新格式数据原样通过。
  *
@@ -33,15 +33,13 @@ private val compactCompatJson = Json { encodeDefaults = true }
 /**
  * 单一入口：解析后的 JSON 根 Map → 新规范扁平 Map。
  * 先拆云端封装（2026 起 WebDAV/网盘落盘形态 {version,backupTime,backupId,data}），
- * 再做字段级归一化。本地文件恢复与云端下载恢复都走这里。
+ * 再做字段级归一化，供本地文件恢复使用。
  */
 fun normalizeBackupRoot(root: Map<String, Any>): Map<String, Any> =
     normalizeBackupData(unwrapCloudBackupEnvelope(root))
 
 /**
- * 拆云端备份封装。旧格式年代：云端同步上线起至今（封装仍是现行云端落盘形态，
- * 本地直出备份则是扁平 Map，两种都要认）。退役条件：云端落盘改为扁平格式且
- * 存量封装备份全部过期。
+ * 兼容旧版 WebDAV 导出的备份文件。用户保存的旧文件也能在本机恢复。
  */
 internal fun unwrapCloudBackupEnvelope(root: Map<String, Any>): Map<String, Any> {
     // 已经是扁平格式（全量含 schedule_names，单课表含 schedule_name）就不用拆

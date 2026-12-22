@@ -136,8 +136,6 @@ import com.haooz.chedule.ui.activities.UPDATE_CHANGELOG_SOURCE_ID
 import com.haooz.chedule.ui.activities.UpdateChangelogOrigin
 import com.haooz.chedule.ui.activities.UpdatePreferencesScreen
 import com.haooz.chedule.ui.activities.UpdateSettingsScreen
-import com.haooz.chedule.ui.activities.WebDavBottomActionState
-import com.haooz.chedule.ui.activities.WebDavSettingsScreen
 import com.haooz.chedule.ui.activities.WidgetCustomizeOverlay
 import com.haooz.chedule.ui.activities.WidgetCustomizeRequest
 import com.haooz.chedule.ui.activities.WidgetIntroScreen
@@ -1143,7 +1141,7 @@ fun UpdatePreferencesRoute(router: AppRouter) {
     }
 }
 
-/** 备份中心路由；本机文件能力由宿主注入，未注入的平台只显示云端记录。 */
+/** 本地备份路由，文件读写由平台宿主提供。 */
 @Composable
 fun BackupCenterRoute(
     router: AppRouter,
@@ -1594,64 +1592,6 @@ fun CourseReminderRoute(
                 )
             }
         }
-    }
-}
-
-/** WebDAV 配置路由：服务器参数、连接测试，以及底部「立即恢复」最新云端备份。 */
-@Composable
-fun WebDavSettingsRoute(
-    router: AppRouter,
-    backupFileController: BackupFileController = NoopBackupFileController,
-    onHolidayDataChanged: () -> Unit = {},
-) {
-    var connected by remember { mutableStateOf(false) }
-    var onTestConnection by remember { mutableStateOf({}) }
-    // 「立即恢复」画在页面外的浮层上（玻璃要折射页面内容），状态由页面写入
-    val bottomAction = remember { WebDavBottomActionState() }
-    val hapticFeedback = LocalHapticFeedback.current
-
-    NativeDocumentActionEffect(NativeDocumentAction(
-        symbol = if (connected) "checkmark" else "play.fill",
-        label = if (connected) ChromeStr.connected() else ChromeStr.testConnection(),
-        successful = connected,
-        onClick = { onTestConnection() },
-    ))
-
-    DocumentPageScaffold(
-        title = ChromeStr.webdavBackup(),
-        onBack = { router.popBack() },
-        endAction = { backdropAlpha, shadowAlpha, backdrop ->
-            IconButton(
-                onClick = { onTestConnection() },
-                backdrop = backdrop,
-                icon = if (connected) NexioIcons.Ok else NexioIcons.Play,
-                contentDescription = if (connected) ChromeStr.connected() else ChromeStr.testConnection(),
-                backdropAlpha = backdropAlpha,
-                shadowAlpha = shadowAlpha,
-                iconOffset = if (!connected) DpOffset(x = 2.dp, y = 0.dp) else DpOffset.Zero,
-                iconTint = if (connected) Color(0xFF4CAF50) else Color.Unspecified,
-            )
-        },
-        overlay = { backdrop ->
-            BottomActionButton(
-                text = bottomAction.busy ?: BackupStr.restoreNow(),
-                enabled = bottomAction.enabled,
-                backdrop = backdrop,
-                onClick = {
-                    hapticFeedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                    bottomAction.onClick?.invoke()
-                },
-            )
-        },
-    ) { scrollBehavior, _ ->
-        WebDavSettingsScreen(
-            scrollBehavior = scrollBehavior,
-            onConnectedChange = { connected = it },
-            onTestConnectionReady = { onTestConnection = it },
-            onHolidayDataChanged = onHolidayDataChanged,
-            bottomAction = bottomAction,
-            backupFileController = backupFileController,
-        )
     }
 }
 

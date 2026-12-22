@@ -44,7 +44,6 @@ import com.haooz.chedule.ui.navigation.SettingsRoute
 import com.haooz.chedule.ui.navigation.UpdatePreferencesRoute
 import com.haooz.chedule.ui.navigation.UpdateSettingsRoute
 import com.haooz.chedule.ui.navigation.WeatherRoute
-import com.haooz.chedule.ui.navigation.WebDavSettingsRoute
 import com.haooz.chedule.ui.navigation.WidgetIntroRoute
 import com.haooz.chedule.uishared.resources.Res
 import com.haooz.chedule.uishared.resources.about_app_icon
@@ -119,7 +118,6 @@ fun OhosRouteContent(router: AppRouter, route: AppRoute) {
             hiddenPermissionRows = OhosHiddenReminderPermissionRows,
         )
         AppRoute.HolidaySettings -> HolidaySettingsRoute(router = router)
-        AppRoute.WebDavSettings -> WebDavSettingsRoute(router = router)
         AppRoute.CourseTimeSettings -> CourseTimeSettingsRoute(router = router)
         AppRoute.CourseManage -> CourseManageRoute(router = router)
 
@@ -140,12 +138,6 @@ fun OhosRouteContent(router: AppRouter, route: AppRoute) {
 
         AppRoute.ScheduleBackup ->
             BackupCenterRoute(
-                router = router,
-                backupFileController = remember { createBackupFileController() },
-            )
-
-        AppRoute.WebDavSettings ->
-            WebDavSettingsRoute(
                 router = router,
                 backupFileController = remember { createBackupFileController() },
             )
