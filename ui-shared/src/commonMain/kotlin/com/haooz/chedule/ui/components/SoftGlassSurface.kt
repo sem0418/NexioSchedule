@@ -3,6 +3,7 @@
 package com.haooz.chedule.ui.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
@@ -32,6 +33,8 @@ import com.haooz.softglass.glass.prepareSoftGlassBackdrop
 import com.haooz.softglass.glass.softGlass
 import com.haooz.softglass.glass.wallpaperTexMap
 import com.haooz.softglass.platform.isSoftGlassShaderAvailable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * 柔光玻璃的绘制能力，供 commonMain 卡片调用。
@@ -158,9 +161,14 @@ fun rememberSoftGlassSurface(
     val sourceBitmap = wallpaperBitmap
     if (sourceBitmap == null || !isSoftGlassShaderAvailable()) return null
 
-    val backdrop = remember(sourceBitmap) {
-        prepareSoftGlassBackdrop(sourceBitmap)
-    } ?: return null
+    // 位图缩放、像素拷贝和多级模糊在后台完成。切换壁纸时使用新的状态槽。
+    var preparedBackdrop by remember(sourceBitmap) { mutableStateOf<SoftGlassBackdrop?>(null) }
+    LaunchedEffect(sourceBitmap) {
+        preparedBackdrop = withContext(Dispatchers.Default) {
+            prepareSoftGlassBackdrop(sourceBitmap)
+        }
+    }
+    val backdrop = preparedBackdrop ?: return null
 
     val gain = brightnessGain(wallpaperBrightness)
     val styleState = remember { mutableStateOf(style) }

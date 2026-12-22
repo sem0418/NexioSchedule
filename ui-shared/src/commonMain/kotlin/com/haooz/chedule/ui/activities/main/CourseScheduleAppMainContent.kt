@@ -127,6 +127,7 @@ import com.haooz.chedule.ui.screens.ShiftScheduleScreen
 import com.haooz.chedule.ui.screens.TabletCourseManagePane
 import com.haooz.chedule.ui.screens.TabletSwitchSchedulePane
 import com.haooz.chedule.ui.theme.AppNexioTheme
+import com.haooz.chedule.ui.theme.ScheduleWallpaperChrome
 import com.haooz.chedule.ui.theme.rememberAppThemeColors
 import com.haooz.chedule.ui.utils.AppMaterialSettings
 import com.haooz.chedule.ui.utils.CourseCardSource
@@ -678,22 +679,26 @@ internal fun CourseScheduleAppMainContent(
                                         Modifier
                                     }
                                 ) {
-                                    ScheduleBottomBar(
-                                        navBarStyle = navBarStyle,
-                                        isShiftMode = isShiftMode,
-                                        selectedTab = selectedTab,
-                                        onTabSelected = onMainTabSelected,
-                                        // 设置临时改为从圆钮 morph 进全屏页，不再走路由滑动
-                                        onOpenSettings = { openSettingsMorph() },
-                                        onSettingsBounds = { settingsButtonRect = it },
-                                        pressFrozen = { settingsPressFrozen },
-                                        liquidGlassBackdrop = chromeBackdrop,
-                                        settingsLayer = settingsButtonLayer,
-                                        // 按冻结后、进形变前那一帧才录按钮本体
-                                        recordSettingsSnapshot = {
-                                            settingsPressFrozen && !settingsMorphActive
-                                        },
-                                    )
+                                    ScheduleWallpaperChrome(
+                                        enabled = !isShiftMode && selectedTab == 1 && wallpaperImage != null,
+                                    ) {
+                                        ScheduleBottomBar(
+                                            navBarStyle = navBarStyle,
+                                            isShiftMode = isShiftMode,
+                                            selectedTab = selectedTab,
+                                            onTabSelected = onMainTabSelected,
+                                            // 设置临时改为从圆钮 morph 进全屏页，不再走路由滑动
+                                            onOpenSettings = { openSettingsMorph() },
+                                            onSettingsBounds = { settingsButtonRect = it },
+                                            pressFrozen = { settingsPressFrozen },
+                                            liquidGlassBackdrop = chromeBackdrop,
+                                            settingsLayer = settingsButtonLayer,
+                                            // 按冻结后、进形变前那一帧才录按钮本体
+                                            recordSettingsSnapshot = {
+                                                settingsPressFrozen && !settingsMorphActive
+                                            },
+                                        )
+                                    }
                                 }
                             }
                         }

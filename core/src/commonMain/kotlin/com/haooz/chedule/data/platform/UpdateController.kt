@@ -1,5 +1,7 @@
 package com.haooz.chedule.data.platform
 
+const val CAMPUS_UPDATE_REPOSITORY = "sem0418/NexioSchedule"
+
 /** 应用更新控制器；[checkForUpdate] 等为阻塞 IO，调用方须用 withContext(ioDispatcher) 包裹。 */
 interface UpdateController {
     /** 当前安装的版本号；取不到时为 `"未知"`。 */

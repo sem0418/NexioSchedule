@@ -79,6 +79,7 @@ import com.haooz.chedule.ui.components.rememberScheduleRevealReplay
 import com.haooz.chedule.ui.components.rememberScheduleRevealState
 import com.haooz.chedule.ui.components.scheduleRevealLayer
 import com.haooz.chedule.ui.components.text.material.Text
+import com.haooz.chedule.ui.theme.ScheduleWallpaperColors
 import com.haooz.chedule.ui.theme.scheduleAccentColor
 import com.haooz.chedule.ui.utils.CardLayerItem
 import com.haooz.chedule.ui.utils.CourseCardSource
@@ -1520,18 +1521,27 @@ fun SpecialBandOverlay(
     items: List<SpecialItem> = emptyList(),
     // 每个可见列实际显示的星期（长度 = 列数），决定子块定位与列宽
     dayRange: List<Int> = emptyList(),
+    hasWallpaper: Boolean = false,
 ) {
     val shownName = name.ifBlank { SchedStr.specialCourses() }
     val alphaFactor = cardAlpha / 0.12f
     val cornerRadius = if (isTablet) cardCornerRadius * 1.3f else cardCornerRadius
     val isOngoing = rememberIsOngoing(startTime, endTime)
     val backgroundColor = when {
+        hasWallpaper -> ScheduleWallpaperColors.backing
         isOngoing -> scheduleAccentColor().copy(alpha = (0.16f * alphaFactor).coerceIn(0f, 1f))
         isDark -> Color.White.copy(alpha = (0.06f * alphaFactor).coerceIn(0f, 1f))
         else -> Color.Black.copy(alpha = (0.04f * alphaFactor).coerceIn(0f, 1f))
     }
 
-    if (hasBlur) {
+    val labelColor = when {
+        hasWallpaper && isOngoing -> ScheduleWallpaperColors.highlight
+        hasWallpaper -> ScheduleWallpaperColors.secondaryText
+        isDark -> Color.White.copy(alpha = 0.74f)
+        else -> Color.Black.copy(alpha = 0.74f)
+    }
+
+    if (hasBlur && !hasWallpaper) {
         val backdropShape = remember(cornerRadius) { ContinuousRoundedRectangle(cornerRadius.dp) }
         val bandAlpha = cardSurfaceAlpha.coerceIn(0f, 1f)
         val overlayColor = remember(isDark, bandAlpha) {
@@ -1565,6 +1575,8 @@ fun SpecialBandOverlay(
                 items = items,
                 dayRange = dayRange,
                 isDark = isDark,
+                labelColor = labelColor,
+                hasWallpaper = hasWallpaper,
                 alphaFactor = alphaFactor,
                 cornerRadius = cornerRadius,
             )
@@ -1589,6 +1601,8 @@ fun SpecialBandOverlay(
                 items = items,
                 dayRange = dayRange,
                 isDark = isDark,
+                labelColor = labelColor,
+                hasWallpaper = hasWallpaper,
                 alphaFactor = alphaFactor,
                 cornerRadius = cornerRadius,
             )
@@ -1602,15 +1616,21 @@ private fun SpecialBandBody(
     items: List<SpecialItem>,
     dayRange: List<Int>,
     isDark: Boolean,
+    labelColor: Color,
+    hasWallpaper: Boolean,
     alphaFactor: Float,
     cornerRadius: Float,
 ) {
+    val labelStyle = NexioTheme.textStyles.body2.copy(
+        fontWeight = FontWeight.Medium,
+        shadow = if (hasWallpaper) ScheduleWallpaperColors.textShadow else null,
+    )
     if (items.isEmpty() || dayRange.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
                 text = name,
-                style = NexioTheme.textStyles.body2.copy(fontWeight = FontWeight.Medium),
-                color = if (isDark) Color.White.copy(alpha = 0.74f) else Color.Black.copy(alpha = 0.74f),
+                style = labelStyle,
+                color = labelColor,
                 maxLines = 2,
                 textAlign = TextAlign.Center,
             )
@@ -1624,12 +1644,12 @@ private fun SpecialBandBody(
     }
     val dayCount = dayRange.size
     val itemShape = remember(cornerRadius) { ContinuousRoundedRectangle((cornerRadius * 0.8f).dp) }
-    val itemBackground = if (isDark) {
+    val itemBackground = if (isDark || hasWallpaper) {
         Color.White.copy(alpha = (0.06f * alphaFactor).coerceIn(0f, 1f))
     } else {
         Color.Black.copy(alpha = (0.06f * alphaFactor).coerceIn(0f, 1f))
     }
-    val itemTextColor = if (isDark) Color.White.copy(alpha = 0.78f) else Color.Black.copy(alpha = 0.74f)
+    val itemTextColor = if (isDark && !hasWallpaper) labelColor.copy(alpha = 0.78f) else labelColor
 
     // 自绘 Layout 取代 BoxWithConstraints：只需按列宽比例摆位
     Layout(
@@ -1654,7 +1674,7 @@ private fun SpecialBandBody(
                     ) {
                         Text(
                             text = item.name.ifBlank { SchedStr.unnamed() },
-                            style = NexioTheme.textStyles.body2.copy(fontWeight = FontWeight.Medium),
+                            style = labelStyle,
                             color = itemTextColor,
                             maxLines = 2,
                             textAlign = TextAlign.Center,

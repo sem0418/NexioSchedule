@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.content.pm.Signature
+import com.haooz.chedule.data.platform.CAMPUS_UPDATE_REPOSITORY
 import com.haooz.chedule.data.platform.NexioLog
 import com.haooz.chedule.data.platform.isBetaVersion
 import com.haooz.chedule.data.platform.isNewerVersion
@@ -27,6 +28,30 @@ internal object UpdateChecker {
     private const val TAG = "UpdateChecker"
 
     private const val PREF_UPDATE = "update_settings"
+    private const val KEY_RELEASE_REPOSITORY = "release_repository"
+    private const val RELEASES_URL = "https://api.github.com/repos/$CAMPUS_UPDATE_REPOSITORY/releases"
+    private const val APK_DOWNLOAD_PREFIX =
+        "https://github.com/$CAMPUS_UPDATE_REPOSITORY/releases/download/"
+
+    /** 清掉上游的发布缓存，保留用户选定的通道和通知偏好。 */
+    fun migrateReleaseSource() {
+        val prefs = AppStorage.store(PREF_UPDATE)
+        if (prefs.getStringOrNull(KEY_RELEASE_REPOSITORY) == CAMPUS_UPDATE_REPOSITORY) return
+
+        val oldTag = prefs.getStringOrNull(KEY_LATEST_TAG)
+        prefs.edit {
+            listOf(
+                "has_update", "last_check_date", "ignored_version", "download_source",
+                "latest_url", KEY_LATEST_APK_URL, KEY_LATEST_TAG,
+                "latest_name", "latest_body", "latest_date",
+            ).forEach { remove(it) }
+            if (!oldTag.isNullOrBlank()) {
+                remove(KEY_SHA_PREFIX + oldTag)
+                remove(KEY_SIZE_PREFIX + oldTag)
+            }
+            putString(KEY_RELEASE_REPOSITORY, CAMPUS_UPDATE_REPOSITORY)
+        }
+    }
     private const val KEY_LATEST_TAG = "latest_tag"
     private const val KEY_LATEST_APK_URL = "latest_apk_url"
     private const val KEY_SHA_PREFIX = "apk_sha256_"
@@ -66,23 +91,17 @@ internal object UpdateChecker {
     // 需在 IO 线程调用。
     // stable: 正式通道，跳过 prerelease 与 beta 版本（含第4段版本号）
     // beta: 可检测正式版 + beta 版
-    fun checkForUpdate(context: Context, source: String = "gitee", channel: String = "stable"): Pair<Boolean, GiteeRelease?> {
+    fun checkForUpdate(context: Context, channel: String): Pair<Boolean, GiteeRelease?> {
         val client = okhttp3.OkHttpClient.Builder()
             .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
             .readTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
             .build()
 
-        val baseUrl = if (source == "github") {
-            "https://api.github.com/repos/HaoZai000/NexioSchedule/releases"
-        } else {
-            "https://gitee.com/api/v5/repos/com_haooz_account/hyper_schedule/releases"
-        }
-        val url = "$baseUrl?page=1&per_page=10&direction=desc&t=${System.currentTimeMillis()}"
-        val request = okhttp3.Request.Builder().url(url).apply {
-            if (source == "github") {
-                header("Accept", "application/vnd.github.v3+json")
-            }
-        }.build()
+        val url = "$RELEASES_URL?per_page=10"
+        val request = okhttp3.Request.Builder()
+            .url(url)
+            .header("Accept", "application/vnd.github+json")
+            .build()
         val response = try {
             client.newCall(request).execute()
         } catch (e: Exception) {
@@ -143,8 +162,9 @@ internal object UpdateChecker {
             for (i in 0 until assets.size()) {
                 val a = assets[i].asJsonObject
                 val assetName = a.get("name")?.asString ?: ""
-                if (assetName.endsWith(".apk")) {
-                    apkUrl = a.get("browser_download_url")?.asString ?: ""
+                val downloadUrl = a.get("browser_download_url")?.asString.orEmpty()
+                if (assetName.endsWith(".apk", ignoreCase = true) && downloadUrl.startsWith(APK_DOWNLOAD_PREFIX)) {
+                    apkUrl = downloadUrl
                     // GitHub 资产下发 digest（"sha256:<hex>"），部分平台直接给 sha256；都没有就退化为解析级校验
                     val digest = a.get("digest")?.takeIf { !it.isJsonNull }?.asString
                         ?: a.get("sha256")?.takeIf { !it.isJsonNull }?.asString
@@ -200,28 +220,27 @@ internal object UpdateChecker {
     fun resolveApkUrl(
         context: Context,
         tag: String,
-        source: String,
         channel: String,
     ): String? {
         if (tag.isBlank()) return null
         val prefs = AppStorage.store(PREF_UPDATE)
         // 键可能不存在 → 用 getStringOrNull（KeyValueStore.getString 收非空默认值）
         val cachedTag = prefs.getStringOrNull(KEY_LATEST_TAG)
-        val cachedUrl = prefs.getStringOrNull(KEY_LATEST_APK_URL)?.takeIf { it.isNotBlank() }
+        val cachedUrl = prefs.getStringOrNull(KEY_LATEST_APK_URL)?.takeIf { it.startsWith(APK_DOWNLOAD_PREFIX) }
         if (cachedUrl != null && cachedTag == tag) return cachedUrl
 
         val channels = if (channel == "beta") listOf("beta", "stable") else listOf(channel, "beta")
         for (ch in channels.distinct()) {
             // 单通道查询失败不应中断其它通道回源；失败记为 null 后继续下一个。
             val release = try {
-                checkForUpdate(context, source, ch).second
+                checkForUpdate(context, ch).second
             } catch (_: Exception) { null } ?: continue
             if (release.tagName != tag || release.apkUrl.isBlank()) continue
             persistRelease(context, release)
-            NexioLog.d(TAG, AndroidMiscStr.logResolveUrlFoundN(release.tagName, ch, source))
+            NexioLog.d(TAG, AndroidMiscStr.logResolveUrlFoundN(release.tagName, ch, CAMPUS_UPDATE_REPOSITORY))
             return release.apkUrl
         }
-        NexioLog.w(TAG, AndroidMiscStr.logResolveUrlFailedN(tag, source))
+        NexioLog.w(TAG, AndroidMiscStr.logResolveUrlFailedN(tag, CAMPUS_UPDATE_REPOSITORY))
         return null
     }
 

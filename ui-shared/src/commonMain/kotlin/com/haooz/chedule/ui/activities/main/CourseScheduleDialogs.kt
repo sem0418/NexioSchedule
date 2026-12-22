@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import com.haooz.chedule.data.model.Course
 import com.haooz.chedule.i18n.ChromeStr
 import com.haooz.chedule.i18n.CommonStr
+import com.haooz.chedule.i18n.OnboardingStr
+import com.haooz.nexioui.button.ButtonDefaults
 import com.haooz.chedule.ui.components.text.material.Text as Text
 import com.haooz.chedule.viewmodel.CourseViewModel
 import com.haooz.softglass.backdrop.GlassBackdrop
@@ -34,6 +36,33 @@ import com.haooz.nexioui.theme.NexioTheme
  * 课表页的确认/选择类弹窗：删除课程、粘贴范围、调课冲突。
  * 从 `CourseScheduleApp.kt` 拆出。
  */
+
+@Composable
+internal fun FirstImportPrompt(onImportNow: () -> Unit, onLater: () -> Unit) {
+    OverlayDialog(
+        show = true,
+        title = OnboardingStr.importPromptTitle(),
+        summary = OnboardingStr.importPromptSummary(),
+        onDismissRequest = onLater,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            FlatTextButton(
+                text = OnboardingStr.importLater(),
+                onClick = onLater,
+                modifier = Modifier.weight(1f),
+            )
+            FlatTextButton(
+                text = OnboardingStr.importNow(),
+                onClick = onImportNow,
+                colors = ButtonDefaults.textButtonColorsPrimary(),
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
 
 @Composable
 internal fun DeleteWeekCourseDialog(

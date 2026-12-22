@@ -25,7 +25,7 @@ class AndroidUpdateController(private val context: Context) : UpdateController {
         }
 
     override fun checkForUpdate(source: String, channel: String): Pair<Boolean, UpdateRelease?> {
-        val (update, release) = UpdateChecker.checkForUpdate(context, source, channel)
+        val (update, release) = UpdateChecker.checkForUpdate(context, channel)
         return update to release?.toCore()
     }
 
@@ -54,7 +54,7 @@ class AndroidUpdateController(private val context: Context) : UpdateController {
     }
 
     override fun resolveApkUrl(tag: String, source: String, channel: String): String? =
-        UpdateChecker.resolveApkUrl(context, tag, source, channel)
+        UpdateChecker.resolveApkUrl(context, tag, channel)
 
     override suspend fun downloadApk(
         apkUrl: String,
@@ -75,11 +75,10 @@ class AndroidUpdateController(private val context: Context) : UpdateController {
         )
     }
 
-    // 仅当用户设备品牌在已上架商店白名单内才显示入口（OPPO/vivo/华为）。
-    override val canOpenAppStore: Boolean get() = StoreOpener.isStoreListed()
+    // 校版 APK 通过自己的 GitHub Releases 分发。
+    override val canOpenAppStore: Boolean get() = false
 
-    override fun openAppStore(): Boolean =
-        if (StoreOpener.isStoreListed()) StoreOpener.open(context) else false
+    override fun openAppStore(): Boolean = false
 
     private fun UpdateRelease.toChecker() = UpdateChecker.GiteeRelease(
         tagName, name, body, htmlUrl, apkUrl, createdAt, apkSha256, apkSize
