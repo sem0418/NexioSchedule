@@ -63,7 +63,6 @@ import com.haooz.chedule.data.platform.showToast
 import com.haooz.chedule.data.util.todayLocalDate
 import com.haooz.chedule.data.repo.CourseConflictHint
 import com.haooz.chedule.i18n.AgendaStr
-import com.haooz.chedule.i18n.CampusStr
 import com.haooz.chedule.i18n.CommonStr
 import com.haooz.chedule.i18n.CourseEditStr
 import com.haooz.chedule.i18n.NoteStr
@@ -443,7 +442,7 @@ fun AddCourseDialog(
         if (isAgendaMode) {
             val title = agendaForm.title.trim().truncateAgendaTitle()
             when {
-                title.isEmpty() -> showToast(if (isExam) CampusStr.enterSubject() else AgendaStr.enterTitle())
+                title.isEmpty() -> showToast(if (isExam) AgendaStr.enterSubject() else AgendaStr.enterTitle())
                 !agendaForm.acceptsTimeRange() -> showToast(agendaForm.timeErrorText())
                 else -> {
                     val item = AgendaItem(
@@ -470,7 +469,7 @@ fun AddCourseDialog(
                                 onDismiss()
                             } else {
                                 showToast(
-                                    if (isExam) CampusStr.calendarPermissionRequired()
+                                    if (isExam) AgendaStr.examCalendarPermissionRequired()
                                     else AgendaStr.calendarPermissionRequired()
                                 )
                             }
@@ -531,7 +530,7 @@ fun AddCourseDialog(
     }
     val isTablet = isTabletWidth()
     val sheetTitle = when {
-        isExam -> if (agendaIsEdit) CampusStr.editExam() else CampusStr.addExam()
+        isExam -> if (agendaIsEdit) AgendaStr.editExam() else AgendaStr.addExam()
         isAgendaMode -> if (agendaIsEdit) AgendaStr.editAgenda() else AgendaStr.addAgenda()
         isEdit -> CourseEditStr.editCourse()
         else -> CourseEditStr.addCourse()
@@ -1240,7 +1239,7 @@ fun AddCourseDialog(
     )
 
     OverlayDialog(
-        title = if (isExam) CampusStr.deleteExam() else AgendaStr.deleteAgenda(),
+        title = if (isExam) AgendaStr.deleteExam() else AgendaStr.deleteAgenda(),
         summary = AgendaStr.deleteAgendaConfirm(agendaForm.item?.title.orEmpty()),
         show = showAgendaDeleteDialog,
         onDismissRequest = { showAgendaDeleteDialog = false },
@@ -1379,7 +1378,7 @@ private fun AddCourseDialogContent(
             // 日程也有卡片颜色，色板与课程同一套
             CardReveal(index = nextIndex++) {
                 ColorCard(
-                    title = if (agendaForm.isExam) CampusStr.examColor() else AgendaStr.color(),
+                    title = if (agendaForm.isExam) AgendaStr.examColor() else AgendaStr.color(),
                     isDark = isDark,
                     selectedColor = { agendaForm.selectedColor },
                     onSelectColor = { agendaForm.selectedColor = it },
@@ -1409,7 +1408,7 @@ private fun AddCourseDialogContent(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            if (agendaForm.isExam) CampusStr.deleteExam() else AgendaStr.deleteAgenda(),
+                            if (agendaForm.isExam) AgendaStr.deleteExam() else AgendaStr.deleteAgenda(),
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Medium,
                             color = Color(0xFFF44336)

@@ -8,6 +8,37 @@ package com.haooz.chedule.i18n
  */
 object AgendaStr {
 
+    // ── 考试 ──
+    val examLabel = L("考试", "Exam", "考試", "考試", "試験")
+    val examCardSeat = L("座位 %s", "Seat %s", "座位 %s", "座位 %s", "座席 %s")
+    val examsToday = Lp(
+        "今天有 %d 场考试", "%d exam today", "%d exams today",
+        "今天有 %d 場考試", "今天有 %d 場考試", "今日の試験は%d件です",
+    )
+    val addExam = L("添加考试", "New exam", "新增考試", "新增考試", "試験を追加")
+    val editExam = L("编辑考试", "Edit exam", "編輯考試", "編輯考試", "試験を編集")
+    val deleteExam = L("删除考试", "Delete exam", "刪除考試", "刪除考試", "試験を削除")
+    val subject = L("科目", "Subject", "科目", "科目", "科目")
+    val room = L("考场", "Room", "考場", "試場", "試験会場")
+    val seatNumber = L("座位号", "Seat no.", "座位號碼", "座位編號", "座席番号")
+    val examColor = L("考试颜色", "Exam color", "考試顏色", "考試顏色", "試験の色")
+    val examReminderAtStart = L("考试开始时", "At start time", "考試開始時", "考試開始時", "試験開始時")
+    val enterSubject = L("请填写考试科目", "Enter the exam subject", "請填寫考試科目", "請填寫考試科目", "試験科目を入力してください")
+    val examTimeError = L(
+        "结束时间须晚于开始时间，且不能跨天",
+        "Choose a later end time on the same day.",
+        "結束時間須晚於開始時間，且不能跨日",
+        "結束時間須晚於開始時間，且不能跨日",
+        "終了時刻は同じ日の開始時刻より後にしてください"
+    )
+    val examCalendarPermissionRequired = L(
+        "需要日历权限才能保存考试",
+        "Allow calendar access to save this exam.",
+        "需要日曆權限才能儲存考試",
+        "需要日曆權限才能儲存考試",
+        "試験の保存にはカレンダーへのアクセス権限が必要です"
+    )
+
     // ── 类型分段控件 ──
     val typeCourse = L("课程", "Class", "課程", "課程", "授業")
     val typeAgenda = L("日程", "Event", "日程", "日程", "予定")

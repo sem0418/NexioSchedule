@@ -27,7 +27,6 @@ import com.haooz.chedule.data.model.truncateNote
 import com.haooz.chedule.data.platform.AgendaCalendarBridge
 import com.haooz.chedule.data.util.parseHmMinutes
 import com.haooz.chedule.i18n.AgendaStr
-import com.haooz.chedule.i18n.CampusStr
 import com.haooz.chedule.i18n.CommonStr
 import com.haooz.chedule.i18n.CourseEditStr
 import com.haooz.chedule.ui.components.text.material.Text as Text
@@ -92,7 +91,7 @@ internal class AgendaFormState(
         return startMinutes < endMinutes
     }
 
-    fun timeErrorText() = if (isExam) CampusStr.examTimeError() else CourseEditStr.timeSameError()
+    fun timeErrorText() = if (isExam) AgendaStr.examTimeError() else CourseEditStr.timeSameError()
 
     fun dateValue(): LocalDate =
         runCatching { LocalDate.parse(date) }.getOrElse { defaultDate }
@@ -113,7 +112,7 @@ internal fun AgendaInfoCard(form: AgendaFormState) {
     Card(modifier = Modifier.fillMaxWidth(), colors = cardColors) {
         Column(modifier = Modifier.fillMaxWidth()) {
             AgendaTextFieldRow(
-                label = if (form.isExam) CampusStr.subject() else AgendaStr.title(),
+                label = if (form.isExam) AgendaStr.subject() else AgendaStr.title(),
                 read = { form.title },
                 onValueChange = { form.title = it },
                 hint = CourseEditStr.required(),
@@ -121,7 +120,7 @@ internal fun AgendaInfoCard(form: AgendaFormState) {
                 bottomPadding = 14.dp,
             )
             AgendaTextFieldRow(
-                label = if (form.isExam) CampusStr.room() else AgendaStr.location(),
+                label = if (form.isExam) AgendaStr.room() else AgendaStr.location(),
                 read = { form.location },
                 onValueChange = { form.location = it.truncateAgendaLocation() },
                 hint = CommonStr.notRequired(),
@@ -130,7 +129,7 @@ internal fun AgendaInfoCard(form: AgendaFormState) {
             )
             if (form.isExam) {
                 AgendaTextFieldRow(
-                    label = CampusStr.seatNumber(),
+                    label = AgendaStr.seatNumber(),
                     read = { form.seat },
                     onValueChange = { form.seat = it },
                     hint = CommonStr.notRequired(),
@@ -221,7 +220,7 @@ internal fun AgendaReminderCard(
  */
 internal fun agendaReminderText(minutes: Int?, isExam: Boolean = false): String = when {
     minutes == null -> AgendaStr.reminderOff()
-    minutes == 0 -> if (isExam) CampusStr.examReminderAtStart() else AgendaStr.reminderAtStart()
+    minutes == 0 -> if (isExam) AgendaStr.examReminderAtStart() else AgendaStr.reminderAtStart()
     minutes % MINUTES_PER_DAY == 0 -> AgendaStr.reminderLeadDay(minutes / MINUTES_PER_DAY)
     minutes % MINUTES_PER_HOUR == 0 -> AgendaStr.reminderLeadHour(minutes / MINUTES_PER_HOUR)
     else -> AgendaStr.reminderLeadMinute(minutes)

@@ -100,6 +100,7 @@ private fun OhosRoot() {
                         onPickWallpaperImage = PlatformWallpaperPicker,
                         // 鸿蒙没有应用内更新通道（应用市场分发），隐藏更新入口（同 iOS）
                         showUpdateSettings = false,
+                        supportsWebImport = true,
                     )
                 }
                 // 子页叠加层：设置、导入导出、文档页等（就地渲染，与安卓同一套转场）

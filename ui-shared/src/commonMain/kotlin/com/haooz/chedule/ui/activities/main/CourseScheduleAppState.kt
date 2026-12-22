@@ -224,7 +224,6 @@ class CourseScheduleAppState {
      */
     val mainOverScrollState: OverScrollState = OverScrollState()
     lateinit var mainContentNestedScroll: NestedScrollConnection
-    internal val campusPull = CampusPullState()
 
     // ── 2. 每次重组同步的当前值（别在这边写）────────────────────────────────
     var isDark: Boolean = false

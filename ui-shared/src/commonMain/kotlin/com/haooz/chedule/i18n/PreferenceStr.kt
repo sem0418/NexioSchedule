@@ -60,8 +60,6 @@ object PreferenceStr {
 
     // 数据源
     val dataSources = L("数据源", "Data Sources", "資料來源", "數據源", "データソース")
-    val campusRepoSource = L("校园服务数据源", "Campus service data source", "校園服務資料來源", "校園服務數據源", "キャンパスサービスのデータソース")
-    val campusRepoSourceSummary = L("更新校园功能包使用的仓库", "Repository used to update campus service packs", "更新校園功能包使用的儲存庫", "更新校園功能包使用的倉庫", "キャンパス機能パックの更新元リポジトリ")
     val weatherDataSource = L("天气数据源", "Weather Data Source", "天氣資料來源", "天氣數據源", "天気データソース")
     val stateCouncil = L("国务院", "State Council", "國務院", "國務院", "国務院")
     val holidayDataSource = L("节假日数据源", "Holiday Data Source", "節假日資料來源", "節假日數據源", "休日データソース")

@@ -35,7 +35,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haooz.chedule.data.holiday.HolidayManager
-import com.haooz.chedule.data.campus.CampusPackRepository
 import com.haooz.chedule.data.storage.AppStorage
 import com.haooz.chedule.data.storage.getStringOrNull
 import com.haooz.chedule.i18n.CommonStr
@@ -93,10 +92,6 @@ fun PreferenceSettingsScreen(
     /** 是否展示「莫奈取色」（仅 Android 支持动态取色） */
     showMonetColor: Boolean = true,
 ) {
-
-    var repoUrl by remember {
-        mutableStateOf(CampusPackRepository.source())
-    }
 
     var holidaySource by remember { mutableStateOf(HolidayManager.holidaySource()) }
 
@@ -555,35 +550,6 @@ fun PreferenceSettingsScreen(
                         insideMargin = PaddingValues(0.dp)
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
-                            val repoEntry = DropdownEntry(
-                                items = listOf(
-                                    DropdownItem(
-                                        text = "Gitee",
-                                        selected = repoUrl == CampusPackRepository.GITEE_SOURCE,
-                                        onClick = {
-                                            repoUrl = CampusPackRepository.GITEE_SOURCE
-                                            CampusPackRepository.setSource(repoUrl)
-                                        }
-                                    ),
-                                    DropdownItem(
-                                        text = "GitHub",
-                                        selected = repoUrl == CampusPackRepository.GITHUB_SOURCE,
-                                        onClick = {
-                                            repoUrl = CampusPackRepository.GITHUB_SOURCE
-                                            CampusPackRepository.setSource(repoUrl)
-                                        }
-                                    ),
-                                )
-                            )
-
-                            OptionDropdownMenu(
-                                title = PreferenceStr.campusRepoSource(),
-                                summary = PreferenceStr.campusRepoSourceSummary(),
-                                entry = repoEntry,
-                                collapseOnSelection = true,
-                                liquidGlassBackdrop = liquidGlassBackdrop,
-                            )
-
                             val weatherSourceEntry = DropdownEntry(
                                 items = listOf(
                                     "fusion" to WeatherStr.sourceFusion(),

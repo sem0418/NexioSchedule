@@ -58,6 +58,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -107,6 +108,7 @@ import com.haooz.nexioui.icon.extended.All
 import com.haooz.nexioui.icon.extended.ChevronForward
 import com.haooz.nexioui.icon.extended.Download
 import com.haooz.nexioui.icon.extended.FavoritesFill
+import com.haooz.nexioui.icon.extended.Link
 import com.haooz.nexioui.icon.extended.Months
 import com.haooz.nexioui.topappbar.CollapsibleTopAppBarDefaults
 import com.haooz.nexioui.topappbar.SharedScrollBehavior
@@ -120,6 +122,9 @@ import com.haooz.nexioui.scrollhaptic.scrollEndHaptic
 import com.haooz.nexioui.scrolledge.scrollEdge
 import com.haooz.softglass.backdrop.GlassBackdrop
 import androidx.compose.ui.graphics.Color as ComposeColor
+
+internal const val SCHOOL_WEBSITE_URL = "https://www.scmc.edu.cn/"
+internal const val ACADEMIC_PORTAL_LOGIN_URL = "https://jwgl.cdysxy.com/xtgl/login_slogin.html"
 
 // 解析失败时回退到今天，避免弹窗初值出现非法日期
 internal fun parseDate(dateStr: String): Triple<Int, Int, Int> {
@@ -402,6 +407,7 @@ fun SettingsScreen(
     val hapticFeedback = LocalHapticFeedback.current
     // LocalAppRouter.current 是 @Composable 调用，必须在组合层取（各入口共用）
     val settingsRouter = LocalAppRouter.current
+    val uriHandler = LocalUriHandler.current
     // 唯一入口：手机端推全局路由，平板左栏改推右栏局部栈
     val openRoute: (AppRoute) -> Unit = onOpenRoute ?: settingsRouter::navigate
 
@@ -680,6 +686,26 @@ fun SettingsScreen(
                 }
             }
 
+            item(key = "school_links") {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    insideMargin = PaddingValues(0.dp),
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        SettingsEntryRow(
+                            title = SettingsStr.schoolWebsite(),
+                            icon = { VectorEntryIcon(NexioIcons.Link, SettingsAccents.Blue) },
+                            onClick = { uriHandler.openUri(SCHOOL_WEBSITE_URL) },
+                        )
+                        SettingsEntryRow(
+                            title = SettingsStr.academicPortal(),
+                            icon = { VectorEntryIcon(NexioIcons.Link, SettingsAccents.Green) },
+                            onClick = { uriHandler.openUri(ACADEMIC_PORTAL_LOGIN_URL) },
+                        )
+                    }
+                }
+            }
+
             if (!isShiftMode) {
                 item(key = "others_prefs") {
                     Card(
@@ -751,9 +777,16 @@ fun SettingsScreen(
                     // 跳转时主动收键盘（搜索保持展开，但退出输入态）
                     focusManager.clearFocus()
                     keyboardController?.hide()
-                    // 目标页里对应设置项闪两下，提示搜索项位置
-                    PreferenceFlash.trigger(entry.title)
-                    openRoute(entry.route)
+                    val url = entry.externalUrl
+                    if (url != null) {
+                        uriHandler.openUri(url)
+                    } else {
+                        entry.route?.let { route ->
+                            // 目标页里对应设置项闪两下，提示搜索项位置
+                            PreferenceFlash.trigger(entry.title)
+                            openRoute(route)
+                        }
+                    }
                 },
             )
         }

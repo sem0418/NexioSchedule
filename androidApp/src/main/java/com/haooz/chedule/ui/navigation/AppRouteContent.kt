@@ -231,7 +231,6 @@ fun AppRouteContent(
             isInFreeformWindow = isInFreeformWindow(),
         )
         AppRoute.WebImport -> AndroidWebImportRoute(router)
-        AppRoute.CampusCookieCapture -> AndroidCampusCookieCaptureRoute(router)
 
         // 同一个网页宿主，只是脚本由模型现场写（沙箱接住，课程走本地预览）
     }
@@ -340,15 +339,6 @@ private fun AndroidAboutRoute(router: AppRouter) {
         appIcon = aboutIcon,
         onExitApp = { activity?.finishAffinity() },
         diagnosticRecorder = remember { AndroidDiagnosticRecorder(context) },
-    )
-}
-
-/** 校园功能包获取 Cookie：独立一层（右侧推入），复用 WebViewScreen。 */
-@Composable
-private fun AndroidCampusCookieCaptureRoute(router: AppRouter) {
-    CampusCookieCaptureRoute(
-        router = router,
-        webHostFactory = { config, events -> rememberAndroidWebHost(config, events) },
     )
 }
 

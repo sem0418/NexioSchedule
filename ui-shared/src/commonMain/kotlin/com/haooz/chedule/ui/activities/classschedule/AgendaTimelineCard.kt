@@ -12,7 +12,7 @@ import com.haooz.chedule.data.appearance.CardTextColor
 import com.haooz.chedule.data.model.AgendaItem
 import com.haooz.chedule.data.model.Course
 import com.haooz.chedule.i18n.AppLanguage
-import com.haooz.chedule.i18n.CampusStr
+import com.haooz.chedule.i18n.AgendaStr
 import com.haooz.chedule.ui.components.SoftGlassSurface
 import com.haooz.chedule.ui.theme.scheduleAccentColor
 import com.haooz.chedule.ui.utils.CourseCardSource
@@ -91,7 +91,7 @@ internal fun AgendaItem.toCardCourse(viewingWeek: Int = 1, inlineNote: Boolean =
     id = id,
     name = title,
     classroom = location,
-    teacher = exam?.seat?.trim()?.takeIf { it.isNotEmpty() }?.let { CampusStr.examCardSeat(it) }
+    teacher = exam?.seat?.trim()?.takeIf { it.isNotEmpty() }?.let { AgendaStr.examCardSeat(it) }
         ?: if (inlineNote) note else "",
     dayOfWeek = 1,
     startSection = 1,
