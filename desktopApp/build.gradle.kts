@@ -90,9 +90,9 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
-            packageName = "Nexio Schedule"
+            packageName = "SCMC Schedule"
             packageVersion = "1.0.0"
-            description = "Nexio 课程表桌面版"
+            description = "SCMC课程表桌面版"
         }
     }
 }

@@ -2,9 +2,9 @@ package com.haooz.chedule.i18n
 
 /** 桌面验证壳文案 */
 object DesktopStr {
-    val appTitle = L("Nexio 课程表", "Nexio Schedule", "Nexio 課程表", "Nexio 課程表", "Nexio 時間割")
+    val appTitle = L("SCMC课程表", "SCMC Schedule", "SCMC課程表", "SCMC課程表", "SCMC 時間割")
     val missingResource = L("内置资源缺失：%s", "Missing built-in resource: %s", "內建資源缺失：%s", "內置資源缺失：%s", "組み込みリソースがありません：%s")
-    val home = L("Nexio 课程表 · 桌面验证", "Nexio Schedule · Desktop preview", "Nexio 課程表 · 桌面驗證", "Nexio 課程表 · 桌面驗證", "Nexio 時間割 · デスクトップ検証")
+    val home = L("SCMC课程表 · 桌面验证", "SCMC Schedule · Desktop preview", "SCMC課程表 · 桌面驗證", "SCMC課程表 · 桌面驗證", "SCMC 時間割 · デスクトップ検証")
     val changelog = L("更新日志", "Changelog", "更新日誌", "更新日誌", "更新履歴")
     val license = L("开源协议", "Open Source License", "開源協議", "開源協議", "オープンソースライセンス")
     val privacyPolicy = L("隐私政策", "Privacy Policy", "隱私政策", "隱私政策", "プライバシーポリシー")

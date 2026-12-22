@@ -204,7 +204,7 @@ object IosScheduleShare {
         if (!nsData.writeToFile(tmpPath, atomically = true)) return false
         val image = UIImage.imageWithContentsOfFile(tmpPath) ?: return false
 
-        val text = L("我分享了课表「%s」\n口令：%s\n打开 Nexio课程表，用口令导入即可（%s 分钟内有效）", "I shared my schedule \"%s\"\nCode: %s\nOpen Nexio Schedule and import with this code (valid for %s minutes)", "我分享了課表「%s」\n口令：%s\n開啟 Nexio課程表，用口令匯入即可（%s 分鐘內有效）", "我分享了課表「%s」\n口令：%s\n打開 Nexio課程表，用口令導入即可（%s 分鐘內有效）", "時間割「%s」を共有しました\n共有コード：%s\nNexio 時間割を開き、コードでインポートしてください（%s 分間有効）")(scheduleName, code, validMinutes)
+        val text = L("我分享了课表「%s」\n口令：%s\n打开 SCMC课程表，用口令导入即可（%s 分钟内有效）", "I shared my schedule \"%s\"\nCode: %s\nOpen SCMC Schedule and import with this code (valid for %s minutes)", "我分享了課表「%s」\n口令：%s\n開啟 SCMC課程表，用口令匯入即可（%s 分鐘內有效）", "我分享了課表「%s」\n口令：%s\n打開 SCMC課程表，用口令導入即可（%s 分鐘內有效）", "時間割「%s」を共有しました\n共有コード：%s\nSCMC 時間割を開き、コードでインポートしてください（%s 分間有効）")(scheduleName, code, validMinutes)
         val controller = UIActivityViewController(
             activityItems = listOf(image, text),
             applicationActivities = null,

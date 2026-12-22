@@ -25,15 +25,15 @@ object OnboardingStr {
     // ---- 协议与声明 ----
     val termsTitle = L("协议与声明", "Terms & Statements", "協議與聲明", "協議與聲明", "規約と声明")
     val termsDesc = L(
-        "您需要同意《Nexio课程表隐私政策》才可继续使用本应用，" +
+        "您需要同意《SCMC课程表隐私政策》才可继续使用本应用，" +
             "我们将严格遵守相关法律法规和该政策以保护您的个人信息。",
-        "You need to agree to the Nexio Schedule Privacy Policy before continuing. " +
+        "You need to agree to the SCMC Schedule Privacy Policy before continuing. " +
             "We strictly follow applicable laws and this policy to protect your personal information.",
-            zhTw = "您需要同意《Nexio課程表隱私權政策》才可繼續使用本應用，我們將嚴格遵守相關法律法規和該政策以保護您的個人資訊。",
-            zhHk = "您需要同意《Nexio課程表私隱政策》才可繼續使用本應用，我們將嚴格遵守相關法律法規和該政策以保護您的個人資料。",
-            ja = "続行するには『Nexio 時間割プライバシーポリシー』に同意する必要があります。当方は関連法令と本ポリシーを厳守し、お客様の個人情報を保護します。"
+            zhTw = "您需要同意《SCMC課程表隱私權政策》才可繼續使用本應用，我們將嚴格遵守相關法律法規和該政策以保護您的個人資訊。",
+            zhHk = "您需要同意《SCMC課程表私隱政策》才可繼續使用本應用，我們將嚴格遵守相關法律法規和該政策以保護您的個人資料。",
+            ja = "続行するには『SCMC 時間割プライバシーポリシー』に同意する必要があります。当方は関連法令と本ポリシーを厳守し、お客様の個人情報を保護します。"
     )
-    val agreeTerms = L("我已阅读并同意《Nexio课程表隐私政策》", "I have read and agree to the Nexio Schedule Privacy Policy", "我已閱讀並同意《Nexio課程表隱私權政策》", "我已閱讀並同意《Nexio課程表私隱政策》", "『Nexio 時間割プライバシーポリシー』を読み、同意しました")
+    val agreeTerms = L("我已阅读并同意《SCMC课程表隐私政策》", "I have read and agree to the SCMC Schedule Privacy Policy", "我已閱讀並同意《SCMC課程表隱私權政策》", "我已閱讀並同意《SCMC課程表私隱政策》", "『SCMC 時間割プライバシーポリシー』を読み、同意しました")
 
     // ---- 基础设置 ----
     val basicTitle = L("基础设置", "Basic settings", "基礎設定", "基礎設定", "基本設定")
@@ -52,8 +52,6 @@ object OnboardingStr {
     val importLater = L("稍后导入", "Import later", "稍後匯入", "稍後匯入", "後で読み込む")
 
     // ---- 完成页 ----
-    // 完成页正文只有一句说明：标题位置留给与欢迎页同款的「Nexio课程表」字标，
-    // 这条 title 只作为该步骤的语义标题，不参与渲染。
-    val finishTitle = L("Nexio课程表", "Nexio Schedule", "Nexio課程表", "Nexio課程表", "Nexio 時間割")
+    val finishTitle = ChromeStr.appName
     val finishDesc = L("设置已完成，开始安排你的课程吧。", "You're all set. Start planning your classes.", "設定已完成，開始安排你的課程吧。", "設定已完成，開始安排你的課程吧。", "設定が完了しました。授業の計画を始めましょう。")
 }

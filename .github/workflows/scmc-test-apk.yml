@@ -1,4 +1,4 @@
-name: SCMC optimized APK
+name: SCMC release candidate
 on:
   push:
     branches: [scmc-apk-5677c4e]
@@ -11,6 +11,9 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 2d2a85e71fb3ccf3b452b12b9079011f8c10dc51
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -26,33 +29,34 @@ jobs:
         run: |
           rustup target add aarch64-linux-android
           cargo install cargo-ndk --locked
-      - name: Build optimized APK
+      - name: Build optimized release candidate
+        shell: bash
+        run: ./gradlew checkKmpPurity checkMirroredDrawables :androidApp:assembleRelease --stacktrace
+      - name: Verify release contents and prepare for offline signing
         shell: bash
         run: |
-          umask 077
-          export RELEASE_STORE_FILE="$RUNNER_TEMP/scmc-preview.p12"
-          export RELEASE_KEY_ALIAS=scmc-preview
-          RELEASE_STORE_PASSWORD=$(openssl rand -hex 24)
-          echo "::add-mask::$RELEASE_STORE_PASSWORD"
-          export RELEASE_STORE_PASSWORD
-          export RELEASE_KEY_PASSWORD="$RELEASE_STORE_PASSWORD"
-          trap 'rm -f "$RELEASE_STORE_FILE"' EXIT
-          keytool -genkeypair -storetype PKCS12 -keystore "$RELEASE_STORE_FILE" \
-            -alias "$RELEASE_KEY_ALIAS" -keyalg RSA -keysize 3072 -validity 3650 \
-            -dname "CN=SCMC Preview" -storepass:env RELEASE_STORE_PASSWORD \
-            -keypass:env RELEASE_KEY_PASSWORD
-          ./gradlew :androidApp:assembleRelease --stacktrace
-      - name: Verify APK
-        shell: bash
-        run: |
-          apk=androidApp/build/outputs/apk/release/androidApp-release.apk
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$apk"
-          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$apk" > apk-badging.txt
-          grep "^package: name='com.haooz.chedule.scmc'" apk-badging.txt
+          test "$(git rev-parse HEAD)" = '2d2a85e71fb3ccf3b452b12b9079011f8c10dc51'
+          mapfile -t apks < <(find androidApp/build/outputs/apk/release -maxdepth 1 -name '*.apk')
+          test "${#apks[@]}" = 1
+          apk="${apks[0]}"
+          build_tools="$ANDROID_HOME/build-tools/37.0.0"
+          "$build_tools/aapt" dump badging "$apk" > apk-badging.txt
+          grep -F "package: name='com.haooz.chedule.scmc' versionCode='204' versionName='2.0.4'" apk-badging.txt
+          grep -Fx "application-label:'SCMC课程表'" apk-badging.txt
+          grep -F "native-code: 'arm64-v8a'" apk-badging.txt
           if grep -q '^application-debuggable' apk-badging.txt; then exit 1; fi
-          cp "$apk" NexioSchedule-SCMC-release.apk
+          test -s androidApp/build/outputs/mapping/release/mapping.txt
+          unzip -Z1 "$apk" > apk-files.txt
+          grep -Fx 'assets/dexopt/baseline.prof' apk-files.txt
+          mkdir -p release-candidate
+          "$build_tools/zipalign" -f -P 16 4 "$apk" release-candidate/SCMC-Schedule-v2.0.4-unsigned.apk
+          "$build_tools/zipalign" -c -P 16 4 release-candidate/SCMC-Schedule-v2.0.4-unsigned.apk
+          cp apk-badging.txt "$build_tools/lib/apksigner.jar" release-candidate/
+          cd release-candidate
+          sha256sum SCMC-Schedule-v2.0.4-unsigned.apk apksigner.jar > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: NexioSchedule-SCMC-release
-          path: NexioSchedule-SCMC-release.apk
+          name: SCMC-Schedule-v2.0.4-release-candidate
+          path: release-candidate/
           if-no-files-found: error
+          retention-days: 7

@@ -84,17 +84,6 @@ object AppLanguage {
             AppLang.JA, AppLang.EN -> false
         }
 
-    /** 字标区域：显式偏好优先，SYSTEM 时按系统区域。 */
-    val wordmarkRegion: SystemRegion
-        get() = when (pref) {
-            LanguagePref.SYSTEM -> systemRegion()
-            LanguagePref.ZH -> SystemRegion.ZH_CN
-            LanguagePref.ZH_TW, LanguagePref.ZH_HANT -> SystemRegion.ZH_TW
-            LanguagePref.ZH_HK -> SystemRegion.ZH_HK
-            LanguagePref.JA -> SystemRegion.JA
-            LanguagePref.EN -> SystemRegion.OTHER
-        }
-
     /** 系统区域对应的语言偏好，供语言页默认选中。 */
     val systemPref: LanguagePref
         get() = when (systemRegion()) {

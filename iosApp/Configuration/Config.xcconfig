@@ -1,4 +1,4 @@
-// Nexio课程表 · iOS App 构建配置
+// SCMC课程表 · iOS App 构建配置
 //
 // 改 bundle id / 显示名 / 开发团队只改这里，不要动 project.pbxproj。
 // ⚠ 本文件被 pbxproj 的 baseConfigurationReference 引用，删掉会导致构建失败。

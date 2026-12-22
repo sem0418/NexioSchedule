@@ -289,7 +289,7 @@ final class NativeHeaderSmokeTests: XCTestCase {
         open("《隐私政策》")
         requireNativeHeader("隐私政策")
         XCTAssertEqual(app.navigationBars.buttons.count, 1)
-        XCTAssertTrue(app.staticTexts["Nexio 课程表 隐私政策"].exists)
+        XCTAssertTrue(app.staticTexts["SCMC课程表 隐私政策"].exists)
         XCTAssertEqual(app.keyboards.count, 0)
         capture("Privacy - native back from original About entry")
         nativeBack()

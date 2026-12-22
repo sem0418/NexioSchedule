@@ -9,16 +9,12 @@ object AboutStr {
     val aboutApp = L("关于应用", "About", "關於應用", "關於應用", "アプリについて")
 
     /** 应用名（桌面/iOS 未注入时的默认值）。 */
-    val appName = L("Nexio课程表", "Nexio Schedule", "Nexio課程表", "Nexio課程表", "Nexio 時間割")
+    val appName = ChromeStr.appName
 
     /** 版本号取不到时的默认值。 */
     val unknownVersion = L("未知版本", "Unknown version", "未知版本", "未知版本", "不明なバージョン")
 
-    /** 页脚版权行前缀。 */
-    val copyright = L("© 2026 Nexio课程表 · ", "© 2026 Nexio Schedule · ", "© 2026 Nexio課程表 · ", "© 2026 Nexio課程表 · ", "© 2026 Nexio時間割 · ")
-
-    /** 工信部备案号（官方标识，中英文一致展示）。 */
-    val icpNumber = L("闽ICP备2026037367号-2A", "闽ICP备2026037367号-2A", "閩ICP備2026037367號-2A", "閩ICP備2026037367號-2A", "闽ICP备2026037367号-2A")
+    val upstreamCredit = L("基于 Nexio 课程表", "Based on Nexio Schedule", "基於 Nexio 課程表", "基於 Nexio 課程表", "Nexio 時間割を基に開発")
 
     /** 日志分享按钮。 */
     val share = L("分享", "Share", "分享", "分享", "共有")

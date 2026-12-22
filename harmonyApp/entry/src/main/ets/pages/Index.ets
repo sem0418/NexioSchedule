@@ -429,7 +429,7 @@ struct Index {
       let calendar: calendarManager.Calendar;
       try {
         calendar = await manager.getCalendar({
-          name: 'Nexio课程表',
+          name: 'SCMC课程表',
           type: calendarManager.CalendarType.LOCAL
         } as calendarManager.CalendarAccount);
       } catch (e) {

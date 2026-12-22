@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Nexio 時間割</string>
+    <string name="app_name">SCMC 時間割</string>
     <string name="import_schedule">時間割をインポート</string>
     <string name="widget_course_reminder">授業のリマインダー</string>
     <string name="widget_today_tomorrow">今日と明日の授業</string>

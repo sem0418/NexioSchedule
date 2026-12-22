@@ -540,7 +540,7 @@ private fun buildExportIcs(scheduleName: String): String? {
     return buildString {
         appendLine("BEGIN:VCALENDAR")
         appendLine("VERSION:2.0")
-        appendLine("PRODID:-//Nexio Schedule//Course Schedule//CN")
+        appendLine("PRODID:-//SCMC Schedule//Course Schedule//CN")
         appendLine("CALSCALE:GREGORIAN")
         appendLine("METHOD:PUBLISH")
 
