@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Nexio 课程表 · 官网脚本
+   SCMC课程表 · 官网脚本
    无依赖。主题切换 / 滚动状态 / 字符级进场 / 聚光 / 视差 / 3D 倾斜
    数字滚动 / 画廊 / GitHub 数据 / 赞赏名单
    ========================================================================== */
@@ -327,10 +327,10 @@
     var ctrl = window.AbortController ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
 
-    fetch('https://api.github.com/repos/HaoZai000/NexioSchedule', ctrl ? { signal: ctrl.signal } : {})
+    fetch('https://api.github.com/repos/sem0418/NexioSchedule', ctrl ? { signal: ctrl.signal } : {})
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (repo) {
-        return fetch('https://api.github.com/repos/HaoZai000/NexioSchedule/releases', ctrl ? { signal: ctrl.signal } : {})
+        return fetch('https://api.github.com/repos/sem0418/NexioSchedule/releases', ctrl ? { signal: ctrl.signal } : {})
           .then(function (r) { return r.ok ? r.json() : []; })
           .then(function (rel) {
             var dl = 0;

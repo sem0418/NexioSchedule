@@ -48,9 +48,9 @@ import com.haooz.nexioui.scrolledge.scrollEdge
 
 private const val LICENSE_ASSET = "LICENSE"
 
-private val LICENSE_HEADER_TITLE = L("Nexio 课程表 开源协议", "Nexio Schedule Open-Source License", "Nexio 課程表 開源協議", "Nexio 課程表 開源協議", "Nexio 時間割 オープンソースライセンス")
+private val LICENSE_HEADER_TITLE = L("SCMC课程表 开源协议", "SCMC Schedule Open-Source License", "SCMC課程表 開源協議", "SCMC課程表 開源協議", "SCMC 時間割 オープンソースライセンス")
 private val LICENSE_HEADER_SUBTITLE = L("GNU Affero General Public License v3.0（AGPL-3.0）\n本项目源代码完全公开，欢迎阅读、学习与二次开发。", "GNU Affero General Public License v3.0 (AGPL-3.0)\nThe source code is fully public — read, study, and build on it.", "GNU Affero General Public License v3.0（AGPL-3.0）\n本專案原始碼完全公開，歡迎閱讀、學習與二次開發。", "GNU Affero General Public License v3.0（AGPL-3.0）\n本項目源代碼完全公開，歡迎閲讀、學習與二次開發。", "GNU Affero General Public License v3.0（AGPL-3.0）\n本プロジェクトのソースコードは完全に公開されています。ご自由に閲覧・学習・二次開発ください。")
-private val LICENSE_FOOTER = L("AGPL-3.0 官方原文：gnu.org/licenses/agpl-3.0.html\nNexio 课程表", "AGPL-3.0 official text: gnu.org/licenses/agpl-3.0.html\nNexio Schedule", "AGPL-3.0 官方原文：gnu.org/licenses/agpl-3.0.html\nNexio 課程表", "AGPL-3.0 官方原文：gnu.org/licenses/agpl-3.0.html\nNexio 課程表", "AGPL-3.0 公式本文：gnu.org/licenses/agpl-3.0.html\nNexio 時間割")
+private val LICENSE_FOOTER = L("AGPL-3.0 官方原文：gnu.org/licenses/agpl-3.0.html\nSCMC课程表", "AGPL-3.0 official text: gnu.org/licenses/agpl-3.0.html\nSCMC Schedule", "AGPL-3.0 官方原文：gnu.org/licenses/agpl-3.0.html\nSCMC課程表", "AGPL-3.0 官方原文：gnu.org/licenses/agpl-3.0.html\nSCMC課程表", "AGPL-3.0 公式本文：gnu.org/licenses/agpl-3.0.html\nSCMC 時間割")
 
 /**
  * 条款正文的一个块。与隐私政策页共用这套模型。

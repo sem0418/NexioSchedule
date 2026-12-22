@@ -1,19 +1,21 @@
 <div align="center">
 
-<img src="docs/picture/app-icon.jpg" width="96" alt="Nexio课程表" />
+<img src="docs/picture/app-icon.jpg" width="96" alt="SCMC课程表" />
 
-# Nexio 课程表
+# SCMC课程表
 
-**一套课表，两种视图 · 液态玻璃 · 本地优先**
+**面向四川传媒学院学生的 Android 课程表**
 
-周视图与时间轴随课表切换，外观可逐项调到像素级；数据只存在本机的一个 SQLite 库里，备份文件可保存到本机。
+基于 [Nexio 课程表](https://github.com/HaoZai000/NexioSchedule) 修改，使用学校教务系统导入课表。
 
-[![Stars](https://img.shields.io/github/stars/HaoZai000/NexioSchedule?style=flat-square&color=yellow)](https://github.com/HaoZai000/NexioSchedule/stargazers)
-[![Downloads](https://img.shields.io/github/downloads/HaoZai000/NexioSchedule/total?style=flat-square&color=orange)](https://github.com/HaoZai000/NexioSchedule/releases)
-[![Latest Release](https://img.shields.io/github/v/release/HaoZai000/NexioSchedule?style=flat-square&color=blue)](https://github.com/HaoZai000/NexioSchedule/releases/latest)
+支持周视图、时间轴视图、课程提醒和本地备份。新课表默认使用学校作息与校园背景。
+
+[![Stars](https://img.shields.io/github/stars/sem0418/NexioSchedule?style=flat-square&color=yellow)](https://github.com/sem0418/NexioSchedule/stargazers)
+[![Downloads](https://img.shields.io/github/downloads/sem0418/NexioSchedule/total?style=flat-square&color=orange)](https://github.com/sem0418/NexioSchedule/releases)
+[![Latest Release](https://img.shields.io/github/v/release/sem0418/NexioSchedule?style=flat-square&color=blue)](https://github.com/sem0418/NexioSchedule/releases/latest)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-black?style=flat-square)](LICENSE)
 
-**Android 8.0+** · 交流：[QQ 频道](https://pd.qq.com/s/cfwkl5q9q?b=9) / [QQ 群](https://qun.qq.com/universal-share/share?ac=1&authKey=WYfwJ8DnrMhTZKqVb3gcvB6DS2vUReemmQ3e5EnjKFLdErKvpfychIOGHbtG7ZJR&busi_data=eyJncm91cENvZGUiOiIxMDAxNTUxNzQxIiwidG9rZW4iOiJTQnFRNjJqUHlic0p5VVcySDBBSTFJazY0TU1udElDZlp6TjlCa3FXcmFKcjM5YUVxL2hFcktSb1FQcUtTWmt5IiwidWluIjoiNDM5MDg5NzAzIn0%3D&data=sPDFjZgIpm44b9AEDzaKAru_3W-z3w_t3XXP-N6O7DKkCSbdSyyZctJlzKDIbabYcLU7Qv8YeCKaJF_4rJYXtA&svctype=4&tempid=h5_group_info)
+**Android 8.0+ · ARM64**
 
 </div>
 
@@ -74,7 +76,7 @@
 
 ## 导入与导出
 
-- **教务系统导入**：使用设置里的「教务系统导入」打开[学校教务系统](https://jwgl.cdysxy.com/xtgl/login_slogin.html)。登录后，在「个人课表查询」中选择学年和学期并查询，然后执行导入并选择目标课表。
+- **教务系统导入**：在设置中打开「教务系统导入」，登录学校教务系统后进入个人课表页。查询并导入课表，再选择当前周数。
 - **导出课表**：支持 JSON 和 ICS，导出时可选择课表与保存位置。
 
 ## 本地备份
@@ -102,7 +104,7 @@
 | 今日课程 | 标准尺寸 / Pad 尺寸 |
 | 今明课程 | 左侧今天、右侧明天 |
 
-设置页内置「添加到桌面」引导：长按桌面空白处 → 小部件 → 找到「Nexio课程表」并添加。
+设置页内置「添加到桌面」引导：长按桌面空白处 → 小部件 → 找到「SCMC课程表」并添加。
 
 开启应用偏好里的「莫奈取色」后，小部件的容器、卡片与文字配色跟随系统壁纸变化（Android 12+）。
 
@@ -140,7 +142,7 @@
 
 ## 下载与安装
 
-到 [Releases](https://github.com/HaoZai000/NexioSchedule/releases/latest) 下载最新 APK 安装即可，无需 Google 服务。
+到 [Releases](https://github.com/sem0418/NexioSchedule/releases/latest) 下载最新 APK 安装即可，无需 Google 服务。
 
 ## 从源码构建
 
@@ -181,6 +183,7 @@ Kotlin Multiplatform + Compose Multiplatform，四个 Gradle 模块：`androidAp
 
 | 项目 | 作者 |
 |---|---|
+| [Nexio 课程表](https://github.com/HaoZai000/NexioSchedule) | HaoZai000 |
 | [Miuix](https://github.com/compose-miuix-ui/miuix) | Yukonga |
 | [OkHttp](https://github.com/square/okhttp) | Square |
 | [warehouse](https://github.com/XingHeYuZhuan/shiguang_warehouse) | XingHeYuZhuan |
@@ -190,7 +193,7 @@ Kotlin Multiplatform + Compose Multiplatform，四个 Gradle 模块：`androidAp
 
 本项目采用 **[GNU Affero General Public License v3.0](LICENSE)**（AGPL-3.0）开源。
 
-允许自由使用、学习、修改及商业分发；若通过网络向他人提供本应用或修改版，须同时提供完整对应源代码。协议全文见 [LICENSE](LICENSE)，中文摘要与带目录的在线版本见官网 [开源协议页](https://nexioschedule.icu/license.html)。
+允许自由使用、学习、修改及商业分发；若通过网络向他人提供本应用或修改版，须同时提供完整对应源代码。协议全文见 [LICENSE](LICENSE)，中文摘要与带目录的在线版本见上游的 [开源协议页](https://nexioschedule.icu/license.html)。
 
 ## 免责声明
 

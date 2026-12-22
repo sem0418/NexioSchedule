@@ -79,7 +79,7 @@ object ChromeStr {
     val importExport = L("导入导出", "Import & Export", "匯入匯出", "導入導出", "インポート・エクスポート")
 
     val unknownVersion = L("未知版本", "Unknown version", "未知版本", "未知版本", "不明なバージョン")
-    val appName = L("Nexio课程表", "Nexio Schedule", "Nexio課程表", "Nexio課程表", "Nexio 時間割")
+    val appName = L("SCMC课程表", "SCMC Schedule", "SCMC課程表", "SCMC課程表", "SCMC 時間割")
 
     val changelog = L("更新日志", "Changelog", "更新日誌", "更新日誌", "更新履歴")
     val openSourceLicenses = L("开源协议", "Open Source License", "開源協議", "開源協議", "オープンソースライセンス")
@@ -105,8 +105,8 @@ object ChromeStr {
     val widgetsTitle = L("桌面小部件", "Widgets", "桌面小工具", "桌面小工具", "ホーム画面ウィジェット")
     val addToHomeScreen = L("添加到桌面", "Add to Home Screen", "新增到桌面", "添加到桌面", "ホーム画面に追加")
     val addWidgetTitle = L("添加桌面小部件", "Add Home Screen Widget", "新增桌面小工具", "添加桌面小工具", "ホーム画面にウィジェットを追加")
-    val widgetGuideIos = L("1. 长按主屏幕空白处\n2. 点击「编辑」→「添加小组件」\n3. 搜索「Nexio课程表」\n4. 添加「课程表」，调整大小切换课程视图", "1. Touch and hold an empty area of the Home Screen\n2. Tap “Edit” → “Add Widget”\n3. Search for “Nexio Schedule”\n4. Add “Schedule”, resize it to switch course views", "1. 長按主螢幕空白處\n2. 點選「編輯」→「新增小工具」\n3. 搜尋「Nexio課程表」\n4. 新增「課程表」，調整大小切換課程檢視", "1. 長按主屏幕空白處\n2. 點擊「編輯」→「添加小工具」\n3. 搜尋「Nexio課程表」\n4. 添加「課程表」，調整大小切換課程視圖", "1. ホーム画面の空いている場所を長押し\n2. 「編集」→「ウィジェットを追加」をタップ\n3. 「Nexio 時間割」を検索\n4. 「時間割」を追加し、サイズを変更して授業表示を切り替え")
-    val widgetGuideAndroid = L("1. 长按桌面空白处\n2. 选择「全部应用」内的「安卓小部件」\n3. 找到「Nexio课程表」并添加", "1. Touch and hold an empty area of the Home Screen\n2. Choose “Widgets” under “All apps”\n3. Find “Nexio Schedule” and add it", "1. 長按桌面空白處\n2. 選擇「全部應用」內的「安卓小工具」\n3. 找到「Nexio課程表」並新增", "1. 長按桌面空白處\n2. 選擇「全部應用」內的「安卓小工具」\n3. 找到「Nexio課程表」並添加", "1. ホーム画面の空いている場所を長押し\n2. 「すべてのアプリ」内の「ウィジェット」を選択\n3. 「Nexio 時間割」を見つけて追加")
+    val widgetGuideIos = L("1. 长按主屏幕空白处\n2. 点击「编辑」→「添加小组件」\n3. 搜索「SCMC课程表」\n4. 添加「课程表」，调整大小切换课程视图", "1. Touch and hold an empty area of the Home Screen\n2. Tap “Edit” → “Add Widget”\n3. Search for “SCMC Schedule”\n4. Add “Schedule”, resize it to switch course views", "1. 長按主螢幕空白處\n2. 點選「編輯」→「新增小工具」\n3. 搜尋「SCMC課程表」\n4. 新增「課程表」，調整大小切換課程檢視", "1. 長按主屏幕空白處\n2. 點擊「編輯」→「添加小工具」\n3. 搜尋「SCMC課程表」\n4. 添加「課程表」，調整大小切換課程視圖", "1. ホーム画面の空いている場所を長押し\n2. 「編集」→「ウィジェットを追加」をタップ\n3. 「SCMC 時間割」を検索\n4. 「時間割」を追加し、サイズを変更して授業表示を切り替え")
+    val widgetGuideAndroid = L("1. 长按桌面空白处\n2. 选择「全部应用」内的「安卓小部件」\n3. 找到「SCMC课程表」并添加", "1. Touch and hold an empty area of the Home Screen\n2. Choose “Widgets” under “All apps”\n3. Find “SCMC Schedule” and add it", "1. 長按桌面空白處\n2. 選擇「全部應用」內的「安卓小工具」\n3. 找到「SCMC課程表」並新增", "1. 長按桌面空白處\n2. 選擇「全部應用」內的「安卓小工具」\n3. 找到「SCMC課程表」並添加", "1. ホーム画面の空いている場所を長押し\n2. 「すべてのアプリ」内の「ウィジェット」を選択\n3. 「SCMC 時間割」を見つけて追加")
 
     val testNotification = L("测试通知", "Test Notification", "測試通知", "測試通知", "テスト通知")
     val courseReminders = L("课程提醒", "Course Reminders", "課程提醒", "課程提醒", "授業リマインダー")

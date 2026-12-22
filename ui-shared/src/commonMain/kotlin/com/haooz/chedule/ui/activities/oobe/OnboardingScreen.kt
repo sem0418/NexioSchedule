@@ -477,7 +477,7 @@ internal fun OnboardingSetupScreen(
                     )
 
                     // 完成页用首页那套 HyperOS 光场（与欢迎页同一渲染链），随切页进度淡入；
-                    // 流光与字标（光场 shader 绘制）都须留在这一层，玻璃按钮才采得到。
+                    // 流光与字标都须留在这一层，玻璃按钮才采得到。
                     if (finishIncoming) {
                         val finishGlowState = remember {
                             HyperOSBackdropState().apply {
@@ -488,7 +488,7 @@ internal fun OnboardingSetupScreen(
                                 waveProgress = 1.2f
                                 waveOpacity = 0.8f
                                 waveCenterY = 0.5f
-                                // 字标交给光场：与欢迎页同一套纹理/流光，停在入场完成态
+                                // 字标与欢迎页一致，停在入场完成态
                                 logoOpacity = 1f
                                 logoScale = 1f
                                 logoYRef = 0f

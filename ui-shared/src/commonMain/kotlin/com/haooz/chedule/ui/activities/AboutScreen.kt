@@ -60,6 +60,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.haooz.chedule.data.platform.CAMPUS_UPDATE_REPOSITORY
 import com.haooz.chedule.data.platform.DiagnosticRecorder
 import com.haooz.chedule.data.platform.NoopDiagnosticRecorder
 import com.haooz.chedule.data.platform.PrivacyConsent
@@ -81,7 +82,6 @@ import com.haooz.chedule.ui.utils.LocalPageVisible
 import com.haooz.chedule.ui.utils.hostVerticalBarEdge
 import com.haooz.chedule.ui.utils.isAppDarkTheme
 import com.haooz.chedule.uishared.resources.Res
-import com.haooz.chedule.uishared.resources.ic_gitee
 import com.haooz.chedule.uishared.resources.ic_github
 import com.haooz.nexioui.arrowpreference.ArrowPreference
 import com.haooz.nexioui.background.BgEffectBackground
@@ -887,16 +887,9 @@ fun AboutScreen(
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
-                                        text = AboutStr.copyright().trimEnd(' ', '·'),
+                                        text = AboutStr.upstreamCredit(),
                                         fontSize = 13.sp,
                                         color = NexioTheme.colorScheme.onSurfaceVariantActions
-                                    )
-                                    // APP 备案号：按工信部要求在「关于」页面显著位置展示
-                                    Text(
-                                        text = AboutStr.icpNumber(),
-                                        fontSize = 13.sp,
-                                        color = NexioTheme.colorScheme.onSurfaceVariantActions,
-                                        modifier = Modifier.padding(top = 6.dp)
                                     )
                                 }
                             }
@@ -924,50 +917,35 @@ fun AboutScreen(
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .clip(ContinuousRoundedRectangle(18.dp))
-                            .clickable {
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                                uriHandler.openUri("https://github.com/HaoZai000/NexioSchedule")
-                            }
-                            .padding(horizontal = 24.dp, vertical = 12.dp)
-                    ) {
-                        Image(
-                            modifier = Modifier.size(48.dp),
-                            painter = painterResource(Res.drawable.ic_github),
-                            contentDescription = "GitHub",
-                            colorFilter = ColorFilter.tint(NexioTheme.colorScheme.onSurface)
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "GitHub",
-                            fontSize = 14.sp,
-                            color = NexioTheme.colorScheme.onSurface
-                        )
-                    }
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .clip(ContinuousRoundedRectangle(18.dp))
-                            .clickable {
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                                uriHandler.openUri("https://gitee.com/com_haooz_account/hyper_schedule")
-                            }
-                            .padding(horizontal = 24.dp, vertical = 12.dp)
-                    ) {
-                        Image(
-                            modifier = Modifier.size(48.dp),
-                            painter = painterResource(Res.drawable.ic_gitee),
-                            contentDescription = "Gitee"
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "Gitee",
-                            fontSize = 14.sp,
-                            color = NexioTheme.colorScheme.onSurface
-                        )
+                    listOf(
+                        AboutStr.appName() to "https://github.com/$CAMPUS_UPDATE_REPOSITORY",
+                        "Nexio Schedule" to "https://github.com/HaoZai000/NexioSchedule",
+                    ).forEach { (name, url) ->
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(ContinuousRoundedRectangle(18.dp))
+                                .clickable {
+                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                                    uriHandler.openUri(url)
+                                }
+                                .padding(horizontal = 8.dp, vertical = 12.dp)
+                        ) {
+                            Image(
+                                modifier = Modifier.size(48.dp),
+                                painter = painterResource(Res.drawable.ic_github),
+                                contentDescription = null,
+                                colorFilter = ColorFilter.tint(NexioTheme.colorScheme.onSurface)
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = name,
+                                fontSize = 14.sp,
+                                textAlign = TextAlign.Center,
+                                color = NexioTheme.colorScheme.onSurface
+                            )
+                        }
                     }
                 }
                 Spacer(modifier = Modifier.height(20.dp))

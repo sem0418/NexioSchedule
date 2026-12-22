@@ -279,7 +279,7 @@ object ShareImageGenerator {
 // ── 3.5 课表图片保存 ─────────────────────────────────────────────
 
 /**
- * 把学期课表海报写入系统相册（Pictures/NexioSchedule）。
+ * 把学期课表海报写入系统相册（Pictures/SCMC-Schedule）。
  *
  * Android 10+ 走 MediaStore，无需存储权限；旧版本需要 WRITE_EXTERNAL_STORAGE，
  * 未授权时返回 `false` 由调用方提示。返回 `false` 时调用方提示失败。
@@ -294,7 +294,7 @@ fun saveScheduleImageToGallery(context: Context, bitmap: Bitmap): Boolean {
                 put(MediaStore.Images.Media.MIME_TYPE, "image/png")
                 put(
                     MediaStore.Images.Media.RELATIVE_PATH,
-                    "${Environment.DIRECTORY_PICTURES}/NexioSchedule"
+                    "${Environment.DIRECTORY_PICTURES}/SCMC-Schedule"
                 )
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }
@@ -317,7 +317,7 @@ fun saveScheduleImageToGallery(context: Context, bitmap: Bitmap): Boolean {
             @Suppress("DEPRECATION")
             val dir = File(
                 Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
-                "NexioSchedule"
+                "SCMC-Schedule"
             ).apply { mkdirs() }
             val file = File(dir, fileName)
             FileOutputStream(file).use { out ->
@@ -362,7 +362,7 @@ fun performScheduleShare(
                     // 有效期以服务端 expires_in 为准，向上取整到分钟，至少 1
                     val validMinutes = ((created.expiresInSeconds + 59) / 60).coerceAtLeast(1)
                     context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(
-                        ClipData.newPlainText("Nexio Schedule", created.code),
+                        ClipData.newPlainText(AndroidMiscStr.clipboardShareLabel(), created.code),
                     )
                     val ok = ShareImageGenerator.shareCard(
                         context,

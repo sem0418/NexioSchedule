@@ -1,4 +1,4 @@
-// Nexio课程表 - 桌面客户端入口（Compose Multiplatform Desktop / JVM）：验证 KMP 迁移成果，与 :androidApp 共用 :ui-shared / :core；本模块不参与 Android 的 --offline 红线。
+// SCMC课程表 - 桌面客户端入口（Compose Multiplatform Desktop / JVM）：验证 KMP 迁移成果，与 :androidApp 共用 :ui-shared / :core；本模块不参与 Android 的 --offline 红线。
 // 平台中立性：本模块是平台宿主（同 :androidApp），commonMain 规则不适用，但经它编译的 :ui-shared / :core 代码必须过 checkKmpPurity。
 package com.haooz.chedule.desktop
 

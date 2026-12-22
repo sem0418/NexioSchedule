@@ -27,7 +27,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Nexio课程表"
+rootProject.name = "SCMC课程表"
 
 /**
  * 本地有源码时走复合构建，改库即改即测；没有源码时回落到 JitPack 坐标。

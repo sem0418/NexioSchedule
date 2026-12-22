@@ -23,7 +23,7 @@ object AndroidMiscStr {
     val wakeUpScriptEmpty = L("WakeUp 适配脚本为空", "The WakeUp adapter script is empty", "WakeUp 適配指令碼為空", "WakeUp 適配腳本為空", "WakeUp 対応スクリプトが空です")
     val wakeUpScriptStartFailed = L("WakeUp 脚本启动失败", "Failed to start the WakeUp script", "WakeUp 指令碼啟動失敗", "WakeUp 腳本啓動失敗", "WakeUp スクリプトの起動に失敗しました")
     val wakeUpWebViewCreateFailed = L("WakeUp WebView 创建失败", "Failed to create the WakeUp WebView", "WakeUp WebView 建立失敗", "WakeUp WebView 創建失敗", "WakeUp WebView の作成に失敗")
-    val clipboardShareLabel = L("Nexio课表口令", "Nexio share code", "Nexio課表口令", "Nexio課表口令", "Nexio 時間割の共有コード")
+    val clipboardShareLabel = L("SCMC课表口令", "SCMC share code", "SCMC課表口令", "SCMC課表口令", "SCMC 時間割の共有コード")
 
     // ---- 课表导出（ScheduleExport）----
 
@@ -32,7 +32,7 @@ object AndroidMiscStr {
     val scheduleDataInvalid = L("课表数据无效", "Invalid schedule data", "課表資料無效", "課表數據無效", "時間割データが無効です")
     val sharedScheduleName = L("分享的课表", "Shared schedule", "分享的課表", "分享的課表", "共有された時間割")
     // 有效期用服务端返回的 expires_in 渲染（此前写死「30 分钟」，服务端一调就与实际不符）
-    val shareTextNN = L("我分享了课表「%s」\n口令：%s\n打开 Nexio课程表，用口令导入即可（%s 分钟内有效）", "I shared my schedule \"%s\"\nCode: %s\nOpen Nexio Schedule and import with this code (valid for %s minutes)", "我分享了課表「%s」\n口令：%s\n開啟 Nexio課程表，用口令匯入即可（%s 分鐘內有效）", "我分享了課表「%s」\n口令：%s\n打開 Nexio課程表，用口令導入即可（%s 分鐘內有效）", "時間割「%s」を共有しました\n共有コード：%s\nNexio 時間割を開き、コードでインポートしてください（%s 分間有効）")
+    val shareTextNN = L("我分享了课表「%s」\n口令：%s\n打开 SCMC课程表，用口令导入即可（%s 分钟内有效）", "I shared my schedule \"%s\"\nCode: %s\nOpen SCMC Schedule and import with this code (valid for %s minutes)", "我分享了課表「%s」\n口令：%s\n開啟 SCMC課程表，用口令匯入即可（%s 分鐘內有效）", "我分享了課表「%s」\n口令：%s\n打開 SCMC課程表，用口令導入即可（%s 分鐘內有效）", "時間割「%s」を共有しました\n共有コード：%s\nSCMC 時間割を開き、コードでインポートしてください（%s 分間有効）")
     val shareScheduleChooser = L("分享课表", "Share Schedule", "分享課表", "分享課表", "時間割を共有")
     val scheduleEmptyNoShareN = L("「%s」课表为空，无法分享", "\"%s\" is empty and cannot be shared", "「%s」課表為空，無法分享", "「%s」課表為空，無法分享", "「%s」の時間割は空のため共有できません")
     val generatingShareCode = L("正在生成分享口令…", "Generating share code…", "正在生成分享口令…", "正在生成分享口令…", "共有コードを生成中…")
@@ -85,15 +85,15 @@ object AndroidMiscStr {
 
     // ---- 崩溃 / 轨迹日志（CrashLogHelper）----
 
-    val recordingHeader = L("=== Nexio课程表 功能录制 ===", "=== Nexio Schedule feature recording ===", "=== Nexio課程表 功能錄製 ===", "=== Nexio課程表 功能錄製 ===", "=== Nexio時間割 機能録画 ===")
+    val recordingHeader = L("=== SCMC课程表 功能录制 ===", "=== SCMC Schedule feature recording ===", "=== SCMC課程表 功能錄製 ===", "=== SCMC課程表 功能錄製 ===", "=== SCMC 時間割 機能録画 ===")
     val otherCrashesHeader = L("=== 其它崩溃记录 ===", "=== Other crash records ===", "=== 其它崩潰記錄 ===", "=== 其它崩潰記錄 ===", "=== その他のクラッシュ記録 ===")
     val noneEntry = L("(无)", "(none)", "(無)", "(無)", "(なし)")
-    val recordingLogSubject = L("Nexio课程表功能录制日志", "Nexio Schedule feature recording log", "Nexio課程表功能錄製日誌", "Nexio課程表功能錄製日誌", "Nexio時間割 機能録画ログ")
+    val recordingLogSubject = L("SCMC课程表功能录制日志", "SCMC Schedule feature recording log", "SCMC課程表功能錄製日誌", "SCMC課程表功能錄製日誌", "SCMC 時間割 機能録画ログ")
     val fullContentInAttachment = L("…(完整内容见附件)", "… (full content in the attachment)", "…(完整內容見附件)", "…(完整內容見附件)", "…（全文は添付ファイルをご覧ください）")
     val shareRecordingChooser = L("分享录制日志", "Share Recording Log", "分享錄製日誌", "分享錄製日誌", "録画ログを共有")
-    val crashTraceLogSubject = L("Nexio课程表崩溃/轨迹日志", "Nexio Schedule crash/trace log", "Nexio課程表崩潰/軌跡日誌", "Nexio課程表崩潰/軌跡日誌", "Nexio時間割のクラッシュ／トレースログ")
+    val crashTraceLogSubject = L("SCMC课程表崩溃/轨迹日志", "SCMC Schedule crash/trace log", "SCMC課程表崩潰/軌跡日誌", "SCMC課程表崩潰/軌跡日誌", "SCMC 時間割のクラッシュ／トレースログ")
     val exportCrashLogChooser = L("导出崩溃日志", "Export Crash Log", "匯出崩潰日誌", "導出崩潰日誌", "クラッシュログを書き出す")
-    val exportHeader = L("=== Nexio课程表 崩溃/轨迹日志导出 ===", "=== Nexio Schedule crash/trace log export ===", "=== Nexio課程表 崩潰/軌跡日誌匯出 ===", "=== Nexio課程表 崩潰/軌跡日誌導出 ===", "=== Nexio時間割 クラッシュ／トレースログのエクスポート ===")
+    val exportHeader = L("=== SCMC课程表 崩溃/轨迹日志导出 ===", "=== SCMC Schedule crash/trace log export ===", "=== SCMC課程表 崩潰/軌跡日誌匯出 ===", "=== SCMC課程表 崩潰/軌跡日誌導出 ===", "=== SCMC 時間割 クラッシュ／トレースログのエクスポート ===")
     val localSessionHeader = L("=== 本机会话 ===", "=== Local session ===", "=== 本機會話 ===", "=== 本機會話 ===", "=== ローカルセッション ===")
     val traceWindowHeaderN = L("=== 功能轨迹（最近 %d 分钟） ===", "=== Feature trace (last %d min) ===", "=== 功能軌跡（最近 %d 分鐘） ===", "=== 功能軌跡（最近 %d 分鐘） ===", "=== 機能トレース（直近 %d 分） ===")
     val logcatHeader = L("=== Logcat（release 可能受 ROM 限制） ===", "=== Logcat (may be restricted by the ROM on release builds) ===", "=== Logcat（release 可能受 ROM 限制） ===", "=== Logcat（release 可能受 ROM 限制） ===", "=== Logcat（リリース版では ROM により制限される場合があります） ===")
@@ -101,7 +101,7 @@ object AndroidMiscStr {
     val capturedCrashesHeaderN = L("=== 已捕获崩溃 (%d) ===", "=== Captured crashes (%d) ===", "=== 已捕獲崩潰 (%d) ===", "=== 已捕獲崩潰 (%d) ===", "=== 捕捉したクラッシュ (%d) ===")
     val noCrashRecords = L("(尚无 Java/Kotlin 崩溃记录。若为原生崩溃，请附上 logcat / 功能轨迹。)", "(no Java/Kotlin crash records yet. For native crashes, attach logcat / feature trace.)", "(尚無 Java/Kotlin 崩潰記錄。若為原生崩潰，請附上 logcat / 功能軌跡。)", "(尚無 Java/Kotlin 崩潰記錄。若為原生崩潰，請附上 logcat / 功能軌跡。)", "(Java/Kotlin のクラッシュ記録はまだありません。ネイティブクラッシュの場合は logcat / フィーチャートレースを添付してください。)")
     val moreCrashesN = L("…另有 %d 条未展开", "…%d more not shown", "…另有 %d 條未展開", "…另有 %d 條未展開", "…他 %d 件は折りたたみ中")
-    val crashReportHeader = L("=== Nexio课程表 崩溃报告 ===", "=== Nexio Schedule crash report ===", "=== Nexio課程表 崩潰報告 ===", "=== Nexio課程表 崩潰報告 ===", "=== Nexio時間割 クラッシュレポート ===")
+    val crashReportHeader = L("=== SCMC课程表 崩溃报告 ===", "=== SCMC Schedule crash report ===", "=== SCMC課程表 崩潰報告 ===", "=== SCMC課程表 崩潰報告 ===", "=== SCMC 時間割 クラッシュレポート ===")
 
     // ---- Web 教务导入（AndroidWebHost / AndroidBridge / WebCompatDelegate / WebViewRequestInterceptor / WebForwardHosts）----
 

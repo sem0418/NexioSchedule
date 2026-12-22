@@ -43,7 +43,7 @@ object MiscStr {
 
     // ---- 隐私政策 ----
 
-    val privacyPolicyLink = L("《Nexio 课程表隐私政策》", "Nexio Schedule Privacy Policy", "《Nexio 課程表隱私政策》", "《Nexio 課程表隱私政策》", "『Nexio 時間割プライバシーポリシー』")
+    val privacyPolicyLink = L("《SCMC课程表隐私政策》", "SCMC Schedule Privacy Policy", "《SCMC課程表隱私政策》", "《SCMC課程表隱私政策》", "『SCMC 時間割プライバシーポリシー』")
 
     // ---- 第三方口令导入（WakeUp / 星链） ----
 

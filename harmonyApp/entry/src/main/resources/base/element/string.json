@@ -2,7 +2,7 @@
   "string": [
     {
       "name": "module_desc",
-      "value": "Nexio课程表"
+      "value": "SCMC课程表"
     },
     {
       "name": "EntryAbility_desc",
@@ -10,7 +10,7 @@
     },
     {
       "name": "EntryAbility_label",
-      "value": "Nexio课程表"
+      "value": "SCMC课程表"
     },
     {
       "name": "tab_settings",

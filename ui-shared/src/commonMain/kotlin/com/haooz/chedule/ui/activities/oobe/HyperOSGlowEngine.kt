@@ -2,7 +2,7 @@
 package com.haooz.chedule.ui.activities.oobe
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -11,14 +11,13 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Canvas as BitmapCanvas
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.VertexMode
 import androidx.compose.ui.graphics.Vertices
@@ -33,25 +32,14 @@ import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
-import com.haooz.chedule.i18n.AppLanguage
-import com.haooz.chedule.i18n.SystemRegion
-import com.haooz.chedule.uishared.resources.Res
-import com.haooz.chedule.uishared.resources.nexio_wordmark_en_logo
-import com.haooz.chedule.uishared.resources.nexio_wordmark_en_udf
-import com.haooz.chedule.uishared.resources.nexio_wordmark_hk_logo
-import com.haooz.chedule.uishared.resources.nexio_wordmark_hk_udf
-import com.haooz.chedule.uishared.resources.nexio_wordmark_jp_logo
-import com.haooz.chedule.uishared.resources.nexio_wordmark_jp_udf
-import com.haooz.chedule.uishared.resources.nexio_wordmark_tw_logo
-import com.haooz.chedule.uishared.resources.nexio_wordmark_tw_udf
-import com.haooz.chedule.uishared.resources.nexio_wordmark_zh_logo
-import com.haooz.chedule.uishared.resources.nexio_wordmark_zh_udf
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.haooz.chedule.i18n.ChromeStr
+import com.haooz.chedule.ui.components.text.miuix.Text
 import com.haooz.softglass.platform.isRenderEffectSupported
-import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.imageResource
 import top.yukonga.miuix.kmp.shader.RuntimeShader
 import top.yukonga.miuix.kmp.shader.asComposeShader
 import top.yukonga.miuix.kmp.shader.isRuntimeShaderSupported
@@ -66,17 +54,6 @@ import kotlin.math.sin
 // 入口
 // =====================================================================================
 
-/** 字标纹理：按区域选本地化文案，跟随系统或显式语言偏好。 */
-private data class WordmarkResources(val logo: DrawableResource, val udf: DrawableResource)
-
-private fun currentWordmarkRes(): WordmarkResources = when (AppLanguage.wordmarkRegion) {
-    SystemRegion.ZH_CN -> WordmarkResources(Res.drawable.nexio_wordmark_zh_logo, Res.drawable.nexio_wordmark_zh_udf)
-    SystemRegion.ZH_TW -> WordmarkResources(Res.drawable.nexio_wordmark_tw_logo, Res.drawable.nexio_wordmark_tw_udf)
-    SystemRegion.ZH_HK -> WordmarkResources(Res.drawable.nexio_wordmark_hk_logo, Res.drawable.nexio_wordmark_hk_udf)
-    SystemRegion.JA -> WordmarkResources(Res.drawable.nexio_wordmark_jp_logo, Res.drawable.nexio_wordmark_jp_udf)
-    SystemRegion.OTHER -> WordmarkResources(Res.drawable.nexio_wordmark_en_logo, Res.drawable.nexio_wordmark_en_udf)
-}
-
 /** active=false 时整层已透明；frozen 仅停时钟，退场仍绘制最后一帧。 */
 @Composable
 internal fun HyperOSWelcomeBackdrop(
@@ -85,11 +62,7 @@ internal fun HyperOSWelcomeBackdrop(
     active: Boolean = true,
     frozen: Boolean = false,
 ) {
-    val wordmark = currentWordmarkRes()
-    val logo = imageResource(wordmark.logo)
-    val udf = if (isRuntimeShaderSupported()) imageResource(wordmark.udf) else null
-    val density = LocalDensity.current.density
-    val engine = remember(logo, udf, density) { HyperOSGlowEngine(logo, udf, density) }
+    val engine = remember { HyperOSGlowEngine() }
     val postLayer = rememberGraphicsLayer()
     var frame by remember { mutableLongStateOf(0L) }
     LaunchedEffect(engine, active, frozen) {
@@ -104,22 +77,29 @@ internal fun HyperOSWelcomeBackdrop(
             }
         }
     }
-    Box(modifier) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val height = maxHeight
         Canvas(Modifier.fillMaxSize()) {
             if (active) engine.drawField(this, postLayer, frame, state, frozen)
         }
-        Canvas(
-            Modifier.fillMaxSize().graphicsLayer {
-                val radius = state.logoBlur
-                renderEffect = if (radius > 0.1f && state.logoOpacity > 0.001f && isRenderEffectSupported()) {
-                    BlurEffect(null, radius, radius, TileMode.Clamp)
-                } else null
-            },
-        ) {
-            if (active && state.logoOpacity > 0.001f) {
-                frame // 字标采样随光色更新，在绘制阶段订阅。
-                engine.drawLogo(this, state)
-            }
+        if (active) {
+            Text(
+                text = ChromeStr.appName(),
+                modifier = Modifier.graphicsLayer {
+                    alpha = state.logoOpacity
+                    scaleX = state.logoScale
+                    scaleY = state.logoScale
+                    translationY = height.toPx() * (LOGO_CENTER_RATIO - 0.5f + state.logoYRef / REF_HEIGHT)
+                    val radius = state.logoBlur
+                    renderEffect = if (radius > 0.1f && alpha > 0.001f && isRenderEffectSupported()) {
+                        BlurEffect(null, radius, radius, TileMode.Clamp)
+                    } else null
+                },
+                color = Color(0xFF454367),
+                fontSize = if (maxWidth >= 600.dp) 46.sp else 34.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }
@@ -131,13 +111,7 @@ internal fun HyperOSWelcomeBackdrop(
 private const val LOW_RES_SCALE = 0.3f
 private const val REF_HEIGHT = 2608f
 private const val LOGO_CENTER_RATIO = 0.41f
-private const val LOGO_WIDTH_DP_PHONE = 330f
-
-private class HyperOSGlowEngine(
-    private val logoBitmap: ImageBitmap,
-    udfBitmap: ImageBitmap?,
-    private val density: Float,
-) {
+private class HyperOSGlowEngine {
     // ---------- 物理状态（IntelliLightPainter.Physics） ----------
     private val springFlame = SpringSkia()
     private val springOn = SpringSkia()
@@ -197,14 +171,7 @@ private class HyperOSGlowEngine(
     private var lastNano = 0L
     private var physicsFrames = 0f
 
-    private val postShader = udfBitmap?.let { RuntimeShader(POST_SHADER) }
-    private val logoShader = udfBitmap?.let {
-        RuntimeShader(LOGO_SHADER).apply {
-            setInputShader("uMainLogo", ImageShader(logoBitmap))
-            setInputShader("uMainLogoUdf", ImageShader(it))
-            setFloatUniform("uMainLogoInsetElevation", 0.83f)
-        }
-    }
+    private val postShader = if (isRuntimeShaderSupported()) RuntimeShader(POST_SHADER) else null
 
     // ---------- 网格（AdmissionAnimator 的双三次曲面） ----------
     private var meshAnimTime = 0f
@@ -271,10 +238,7 @@ private class HyperOSGlowEngine(
             mesh.update(meshPositions, w, h, lights, lightColors, uPower, uLightness)
             fieldCanvas.drawVertices(mesh.vertices, BlendMode.Modulate, meshPaint)
             if (postShader != null) {
-                // Skia 的 ImageShader 持有快照，两层在本帧共用形变后的光色。
-                val background = ImageShader(bitmap)
-                postShader.setInputShader("uMeshGradient", background)
-                logoShader?.setInputShader("uBackground", background)
+                postShader.setInputShader("uMeshGradient", ImageShader(bitmap))
                 updateUniforms(postShader, w, h, state)
                 postLayer.compositingStrategy = CompositingStrategy.Offscreen
                 postLayer.record(size = IntSize(w, h)) {
@@ -286,33 +250,6 @@ private class HyperOSGlowEngine(
             drawImage(bitmap, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()))
         } else {
             scale(size.width / w, size.height / h, pivot = Offset.Zero) { drawLayer(postLayer) }
-        }
-    }
-
-    fun drawLogo(scope: DrawScope, state: HyperOSBackdropState) = with(scope) {
-        val bitmap = field ?: return@with
-        if (size.isEmpty()) return@with
-        val width = size.width.roundToInt()
-        val height = size.height.roundToInt()
-        val logoWidth = width * logoShaderWidthRatio(width) * state.logoScale
-        val logoHeight = logoWidth * logoBitmap.height / logoBitmap.width
-        val top = height * (LOGO_CENTER_RATIO + state.logoYRef / REF_HEIGHT) - logoHeight / 2
-        val left = (width - logoWidth) / 2
-        if (logoShader == null) {
-            drawImage(
-                logoBitmap,
-                dstOffset = IntOffset(left.roundToInt(), top.roundToInt()),
-                dstSize = IntSize(logoWidth.roundToInt(), logoHeight.roundToInt()),
-                alpha = state.logoOpacity,
-                colorFilter = ColorFilter.tint(Color(0xFF454367)),
-            )
-        } else {
-            updateLogoUniforms(logoShader, width, height, bitmap, state)
-            drawRect(
-                brush = ShaderBrush(logoShader.asComposeShader()),
-                topLeft = Offset(left, top),
-                size = Size(logoWidth, logoHeight),
-            )
         }
     }
 
@@ -364,32 +301,6 @@ private class HyperOSGlowEngine(
         postShader.setFloatUniform("uCausticOffset", diameter * 0.3f, diameter * 0.3f)
         postShader.setFloatUniform("uCausticScale", 1f)
         postShader.setFloatUniform("uCausticOpacity", 1f)
-    }
-
-    private fun updateLogoUniforms(
-        logoShader: RuntimeShader, width: Int, height: Int, bitmap: ImageBitmap, state: HyperOSBackdropState,
-    ) {
-        val logoWidthRatio = logoShaderWidthRatio(width)
-        logoShader.setFloatUniform("uResolution", width.toFloat(), height.toFloat())
-        logoShader.setFloatUniform("uBgResolution", bitmap.width.toFloat(), bitmap.height.toFloat())
-        logoShader.setFloatUniform(
-            "uMainLogoResolution",
-            logoBitmap.width.toFloat(),
-            logoBitmap.height.toFloat(),
-        )
-        logoShader.setFloatUniform("uLogoWidthRatio", logoWidthRatio)
-        logoShader.setFloatUniform("uLogoCenterRatio", LOGO_CENTER_RATIO)
-        logoShader.setFloatUniform("uMainLogoOpacity", state.logoOpacity)
-        logoShader.setFloatUniform("uMainLogoScale", state.logoScale)
-        logoShader.setFloatUniform("uMainLogoY", state.logoYRef)
-        logoShader.setFloatUniform("uRippleMaskProgress", state.rippleProgress)
-        logoShader.setFloatUniform("uRippleMaskOpacity", state.rippleOpacity)
-        logoShader.setFloatUniform("uRippleMaskCenter", width * 0.5f, height * state.waveCenterY)
-    }
-
-    private fun logoShaderWidthRatio(width: Int): Float {
-        val isTablet = width.toFloat() / density >= 600f
-        return (if (isTablet) 380f else LOGO_WIDTH_DP_PHONE) * density / width
     }
 
     // =================================================================================
@@ -985,155 +896,5 @@ half4 main(float2 fragCoord) {
 }
 """
 
-private const val LOGO_SHADER = """
-uniform shader uBackground;
-uniform shader uMainLogo;
-uniform shader uMainLogoUdf;
-
-uniform float2 uResolution;
-uniform float2 uBgResolution;
-uniform float2 uMainLogoResolution;
-uniform float  uLogoWidthRatio;
-uniform float  uLogoCenterRatio;
-uniform float  uMainLogoOpacity;
-uniform float  uMainLogoScale;
-uniform float  uMainLogoY;
-uniform float  uMainLogoInsetElevation;
-uniform float  uRippleMaskProgress;
-uniform float  uRippleMaskOpacity;
-uniform float2 uRippleMaskCenter;
-
-const float REF_HEIGHT = 2608.0;
-
-half luminance(half3 color) {
-    return dot(color, half3(0.2126, 0.7152, 0.0722));
-}
-
-half calculateRippleMask(float2 xy, float2 center, half progress, half opacity) {
-    float2 rippleScale = float2(1.0, 0.95);
-    half dist = half(length((xy - center) * rippleScale));
-    // 与后处理黑幕同步收窄软边，字标底色的揭示范围保持一致。
-    half width = half(length(uResolution) * 0.225);
-    float maxRadius = 0.0;
-    maxRadius = max(maxRadius, length((float2(0.0, 0.0) - center) * rippleScale));
-    maxRadius = max(maxRadius, length((float2(uResolution.x, 0.0) - center) * rippleScale));
-    maxRadius = max(maxRadius, length((float2(0.0, uResolution.y) - center) * rippleScale));
-    maxRadius = max(maxRadius, length((uResolution - center) * rippleScale));
-    half u = mix(-width * 0.5, half(maxRadius), progress);
-    half b = 1.0 - smoothstep(0.0, 1.0, (dist - u) / width);
-    return b * opacity;
-}
-
-half overlayChannel(half base, half blend) {
-    return base < 0.5
-        ? 2.0 * base * blend
-        : 1.0 - 2.0 * (1.0 - base) * (1.0 - blend);
-}
-
-half4 computeLogoColor(half3 backdrop) {
-    half3 c0 = half3(64.0 / 255.0);
-    half a0 = 0.52;
-    half lum0 = luminance(c0);
-    half3 lumBlended = clamp(backdrop + (lum0 - luminance(backdrop)), 0.0, 1.0);
-    half3 rgb0 = mix(backdrop, lumBlended, a0);
-
-    half3 c1 = half3(204.0 / 255.0);
-    half a1 = 0.30;
-    half3 blended1 = half3(
-        overlayChannel(rgb0.r, c1.r),
-        overlayChannel(rgb0.g, c1.g),
-        overlayChannel(rgb0.b, c1.b)
-    );
-    half3 rgb1 = mix(rgb0, blended1, a1);
-
-    half3 c2 = half3(77.0 / 255.0);
-    half a2 = 0.75;
-    half3 rgb2 = min(rgb1 + c2 * a2, half3(1.0));
-
-    half a3 = 0.20;
-    half3 rgb3 = min(rgb2 + half3(a3), half3(1.0));
-
-    half alpha = a0;
-    alpha = alpha + a1 * (1.0 - alpha);
-    alpha = min(alpha + a2, 1.0);
-    alpha = min(alpha + a3, 1.0);
-
-    return half4(rgb3, alpha);
-}
-
-half4 blendScreen(half4 src, half4 dst) {
-    return half4(
-        1.0 - (1.0 - src.rgb) * (1.0 - dst.rgb),
-        src.a + dst.a * (1.0 - src.a)
-    );
-}
-
-half4 main(float2 fragCoord) {
-    float2 uv = fragCoord / uResolution;
-
-    float texAspect = uMainLogoResolution.x / uMainLogoResolution.y;
-    float2 baseLogoSize = float2(uLogoWidthRatio, 0.0);
-    baseLogoSize.y = baseLogoSize.x * (uResolution.x / uResolution.y) / texAspect;
-    float2 logoSize = baseLogoSize * uMainLogoScale;
-    float2 logoCenter = float2(0.5, uLogoCenterRatio);
-    logoCenter.y += uMainLogoY / REF_HEIGHT;
-
-    float2 logoStart = logoCenter - logoSize * 0.5;
-    float2 st = (uv - logoStart) / logoSize;
-
-    if (st.x < 0.0 || st.x > 1.0 || st.y < 0.0 || st.y > 1.0) {
-        return half4(0.0);
-    }
-
-    float2 bgCoord = uv * uBgResolution;
-    half4 bgColor = half4(uBackground.eval(bgCoord));
-    bgColor.rgb *= bgColor.a;
-    half rippleMask = calculateRippleMask(fragCoord, uRippleMaskCenter,
-        half(uRippleMaskProgress), half(uRippleMaskOpacity));
-    bgColor = mix(half4(0.0, 0.0, 0.0, 1.0), bgColor, rippleMask);
-    half3 backdrop = bgColor.rgb;
-
-    float2 texCoord = st * uMainLogoResolution;
-    half4 tex = half4(uMainLogo.eval(texCoord));
-    half4 logoTint = computeLogoColor(backdrop);
-    half a = tex.a * half(uMainLogoOpacity) * logoTint.a;
-    half4 result = half4(logoTint.rgb * a, a);
-
-    half udf = half4(uMainLogoUdf.eval(texCoord)).r;
-
-    half udfR = half4(uMainLogoUdf.eval(texCoord + float2(1.0, 0.0))).r;
-    half udfL = half4(uMainLogoUdf.eval(texCoord - float2(1.0, 0.0))).r;
-    half udfD = half4(uMainLogoUdf.eval(texCoord + float2(0.0, 1.0))).r;
-    half udfU = half4(uMainLogoUdf.eval(texCoord - float2(0.0, 1.0))).r;
-    half2 grad = half2(udfR - udfL, udfD - udfU);
-    half2 edgeNormal = length(grad) > 0.0001 ? normalize(grad) : half2(0.0);
-
-    half insetWidth = mix(0.5, 0.02, half(uMainLogoInsetElevation));
-
-    {
-        half2 lightDir = normalize(half2(0.3, 0.6));
-        half facing = clamp(-dot(edgeNormal, lightDir), 0.0, 1.0);
-        half falloff = 1.0 - smoothstep(0.0, insetWidth, udf);
-        half insetAlpha = facing * falloff * tex.a;
-        half4 insetColor = half4(half3(insetAlpha), insetAlpha) * half(uMainLogoOpacity);
-        result = blendScreen(insetColor, result);
-    }
-
-    {
-        half2 lightDir = normalize(half2(-0.488, -0.488));
-        half facing = clamp(-dot(edgeNormal, lightDir), 0.0, 1.0);
-        half falloff = 1.0 - smoothstep(0.0, insetWidth, udf);
-        half insetAlpha = facing * falloff * tex.a;
-        half4 insetColor = half4(half3(insetAlpha), insetAlpha) * half(uMainLogoOpacity);
-        result = blendScreen(insetColor, result);
-    }
-
-    return result;
-}
-"""
-
 /** 供 JVM 冒烟测试用：确认 shader 能被 SkSL 编译器接受。 */
-internal val HYPER_OS_SHADER_SOURCES = listOf(
-    POST_SHADER,
-    LOGO_SHADER,
-)
+internal val HYPER_OS_SHADER_SOURCES = listOf(POST_SHADER)

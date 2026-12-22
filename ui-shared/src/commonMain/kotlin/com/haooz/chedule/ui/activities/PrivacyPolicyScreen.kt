@@ -1,4 +1,4 @@
-/** 应用内隐私政策全文页（内容与官网 https://nexioschedule.icu/privacy.html 保持一致） */
+/** SCMC课程表的应用内隐私政策页。 */
 package com.haooz.chedule.ui.activities
 
 import androidx.compose.foundation.background
@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.haooz.chedule.data.platform.CAMPUS_UPDATE_REPOSITORY
 import com.haooz.chedule.i18n.L
 import com.haooz.chedule.i18n.L10n
 import com.haooz.chedule.ui.components.pageTopExtra
@@ -50,7 +51,7 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
         title = L("一、引言与适用范围", "1. Introduction and Scope of Application", "一、引言與適用範圍", "一、引言與適用範圍", "1. はじめに・適用範囲"),
         blocks = listOf(
             PolicyBlock.Para(
-                L("感谢您使用 Nexio 课程表（以下简称「本应用」）。我们深知个人信息对您的重要性，并按照《中华人民共和国个人信息保护法》《中华人民共和国网络安全法》《移动互联网应用程序信息服务管理规定》等法律法规的要求，遵循合法、正当、必要和诚信原则处理您的信息。", "Thank you for using Nexio Schedule (hereinafter referred to as “the App”). We fully recognize the importance of your personal information. In accordance with laws and regulations such as the Personal Information Protection Law of the People's Republic of China (PIPL), the Cybersecurity Law of the PRC, and the Provisions on the Administration of Mobile Internet Application Information Services, we process your information under the principles of legality, legitimacy, necessity, and good faith.", "感謝您使用 Nexio 課程表（以下簡稱「本應用」）。我們深知個人資訊對您的重要性，並按照《中華人民共和國個人資訊保護法》《中華人民共和國網路安全法》《移動網際網路應用程式資訊服務管理規定》等法律法規的要求，遵循合法、正當、必要和誠信原則處理您的資訊。", "感謝您使用 Nexio 課程表（以下簡稱「本應用」）。我們深知個人資訊對您的重要性，並按照《中華人民共和國個人資訊保護法》《中華人民共和國網絡安全法》《移動互聯網應用程式資訊服務管理規定》等法律法規的要求，遵循合法、正當、必要和誠信原則處理您的資訊。", "Nexio 時間割（以下「本アプリ」）をご利用いただきありがとうございます。個人情報の重要性を十分に認識し、《中華人民共和国個人情報保護法》《中華人民共和国サイバーセキュリティ法》《移動インターネットアプリケーション情報サービス管理規定》などの法令に基づき、合法・正当・必要・誠実の原則に従って情報を取り扱います。")
+                L("感谢您使用 SCMC课程表（以下简称「本应用」）。我们深知个人信息对您的重要性，并按照《中华人民共和国个人信息保护法》《中华人民共和国网络安全法》《移动互联网应用程序信息服务管理规定》等法律法规的要求，遵循合法、正当、必要和诚信原则处理您的信息。", "Thank you for using SCMC Schedule (hereinafter referred to as “the App”). We fully recognize the importance of your personal information. In accordance with laws and regulations such as the Personal Information Protection Law of the People's Republic of China (PIPL), the Cybersecurity Law of the PRC, and the Provisions on the Administration of Mobile Internet Application Information Services, we process your information under the principles of legality, legitimacy, necessity, and good faith.", "感謝您使用 SCMC課程表（以下簡稱「本應用」）。我們深知個人資訊對您的重要性，並按照《中華人民共和國個人資訊保護法》《中華人民共和國網路安全法》《移動網際網路應用程式資訊服務管理規定》等法律法規的要求，遵循合法、正當、必要和誠信原則處理您的資訊。", "感謝您使用 SCMC課程表（以下簡稱「本應用」）。我們深知個人資訊對您的重要性，並按照《中華人民共和國個人資訊保護法》《中華人民共和國網絡安全法》《移動互聯網應用程式資訊服務管理規定》等法律法規的要求，遵循合法、正當、必要和誠信原則處理您的資訊。", "SCMC 時間割（以下「本アプリ」）をご利用いただきありがとうございます。個人情報の重要性を十分に認識し、《中華人民共和国個人情報保護法》《中華人民共和国サイバーセキュリティ法》《移動インターネットアプリケーション情報サービス管理規定》などの法令に基づき、合法・正当・必要・誠実の原則に従って情報を取り扱います。")
             ),
             PolicyBlock.Para(
                 L("本政策适用于您通过 Android 设备下载、安装、使用本应用及相关网站（nexioschedule.icu）的全部场景，用以说明我们收集哪些信息、为何收集、如何使用与保护，以及您对信息享有的权利。", "This policy applies to all scenarios in which you download, install, and use the App on Android devices, as well as the related website (nexioschedule.icu). It explains what information we collect and why, how we use and protect it, and what rights you have over your information.", "本政策適用於您通過 Android 裝置下載、安裝、使用本應用及相關網站（nexioschedule.icu）的全部場景，用以說明我們收集哪些資訊、為何收集、如何使用與保護，以及您對資訊享有的權利。", "本政策適用於您通過 Android 設備下載、安裝、使用本應用及相關網站（nexioschedule.icu）的全部場景，用以說明我們收集哪些資訊、為何收集、如何使用與保護，以及您對資訊享有的權利。", "本ポリシーは、Android 端末での本アプリのダウンロード・インストール・利用、および関連ウェブサイト（nexioschedule.icu）のご利用を含むすべての場面に適用されます。収集する情報の内容と目的、利用および保護の方法、ならびにお客様が情報について有する権利を説明するものです。")
@@ -65,11 +66,11 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
         blocks = listOf(
             PolicyBlock.Bullets(
                 listOf(
-                    L("应用名称：Nexio 课程表", "App name: Nexio Schedule", "應用名稱：Nexio 課程表", "應用名稱：Nexio 課程表", "アプリ名：Nexio 時間割"),
-                    L("应用包名：com.haooz.chedule", "App package name: com.haooz.chedule", "應用包名：com.haooz.chedule", "應用包名：com.haooz.chedule", "アプリのパッケージ名：com.haooz.chedule"),
-                    L("开发者：Nexio 课程表开发团队（王凯哲）", "Developer: Nexio Schedule development team (Wang Kaizhe)", "開發者：Nexio 課程表開發團隊（王凱哲）", "開發者：Nexio 課程表開發團隊（王凱哲）", "開発者：Nexio 時間割開発チーム（王凱哲）"),
-                    L("联系邮箱：439089703@qq.com", "Contact email: 439089703@qq.com", "聯絡郵箱：439089703@qq.com", "聯繫郵箱：439089703@qq.com", "連絡先メール：439089703@qq.com"),
-                    L("官方网站：nexioschedule.icu（闽ICP备2026037367号-1）", "Official website: nexioschedule.icu (闽ICP备2026037367号-1)", "官方網站：nexioschedule.icu（閩ICP備2026037367號-1）", "官方網站：nexioschedule.icu（閩ICP備2026037367號-1）", "公式サイト：nexioschedule.icu（闽ICP备2026037367号-1）"),
+                    L("应用名称：SCMC课程表", "App name: SCMC Schedule", "應用名稱：SCMC課程表", "應用名稱：SCMC課程表", "アプリ名：SCMC 時間割"),
+                    L("应用包名：com.haooz.chedule.scmc", "App package name: com.haooz.chedule.scmc", "應用包名：com.haooz.chedule.scmc", "應用包名：com.haooz.chedule.scmc", "アプリのパッケージ名：com.haooz.chedule.scmc"),
+                    L("上游开发者：Nexio 课程表开发团队（王凯哲）", "Upstream developer: Nexio Schedule development team (Wang Kaizhe)", "上游開發者：Nexio 課程表開發團隊（王凱哲）", "上游開發者：Nexio 課程表開發團隊（王凱哲）", "上流の開発者：Nexio 時間割開発チーム（王凱哲）"),
+                    L("上游联系邮箱：439089703@qq.com", "Upstream contact email: 439089703@qq.com", "上游聯絡郵箱：439089703@qq.com", "上游聯繫郵箱：439089703@qq.com", "上流の連絡先メール：439089703@qq.com"),
+                    L("上游网站：nexioschedule.icu（闽ICP备2026037367号-1）", "Upstream website: nexioschedule.icu (闽ICP备2026037367号-1)", "上游網站：nexioschedule.icu（閩ICP備2026037367號-1）", "上游網站：nexioschedule.icu（閩ICP備2026037367號-1）", "上流サイト：nexioschedule.icu（闽ICP备2026037367号-1）"),
                 )
             ),
             PolicyBlock.Para(
@@ -86,7 +87,7 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
             ),
             PolicyBlock.Bullets(
                 listOf(
-                    L("稳定设备标识：为在卸载重装后保持统计与 AI 调用额度的连续性，我们会读取系统提供的设备标识（Android 为 ANDROID_ID，iOS 为保存在系统钥匙串中的随机 UUID），经不可逆哈希后作为设备标识；我们不会获取 IMEI、MAC 地址、手机号等信息。恢复出厂设置、更换应用签名或清除系统钥匙串后，该标识会发生变化；", "Stable device identifier: to keep statistics and AI usage quotas continuous across reinstallations, we read a system-provided device identifier (ANDROID_ID on Android; a random UUID stored in the system Keychain on iOS) and use its irreversible hash as the device identifier; we do not obtain your IMEI, MAC address, phone number, or similar information. The identifier changes after a factory reset, an app-signing key change, or clearing the system Keychain;", "穩定裝置標識：為在解除安裝重灌後保持統計與 AI 呼叫額度的連續性，我們會讀取系統提供的裝置標識（Android 為 ANDROID_ID，iOS 為儲存在系統鑰匙串中的隨機 UUID），經不可逆雜湊後作為裝置標識；我們不會獲取 IMEI、MAC 地址、手機號等資訊。恢復出廠設定、更換應用簽名或清除系統鑰匙串後，該標識會發生變化；", "穩定設備標識：為在卸載重裝後保持統計與 AI 調用額度的連續性，我們會讀取系統提供的設備標識（Android 為 ANDROID_ID，iOS 為保存在系統鑰匙串中的隨機 UUID），經不可逆哈希後作為設備標識；我們不會獲取 IMEI、MAC 地址、手機號等資訊。恢復出廠設定、更換應用簽名或清除系統鑰匙串後，該標識會發生變化；", "安定した端末識別子：アンインストールと再インストールをまたいで統計と AI 利用枠の連続性を保つため、システムが提供する端末識別子（Android では ANDROID_ID、iOS ではシステムのキーチェーンに保存されたランダム UUID）を読み取り、不可逆ハッシュをかけたものを端末識別子として使用します。IMEI、MAC アドレス、電話番号などは取得しません。工場出荷時のリセット、アプリ署名の変更、システムキーチェーンの消去後は、この識別子が変化します；"),
+                    L("稳定设备标识：为在卸载重装后保持统计的连续性，我们会读取系统提供的设备标识（Android 为 ANDROID_ID，iOS 为保存在系统钥匙串中的随机 UUID），经不可逆哈希后作为设备标识；我们不会获取 IMEI、MAC 地址、手机号等信息。恢复出厂设置、更换应用签名或清除系统钥匙串后，该标识会发生变化；", "Stable device identifier: to keep statistics consistent across reinstallations, we read a system-provided device identifier (ANDROID_ID on Android; a random UUID stored in the system Keychain on iOS) and use its irreversible hash as the device identifier; we do not obtain your IMEI, MAC address, phone number, or similar information. The identifier changes after a factory reset, an app-signing key change, or clearing the system Keychain;", "穩定裝置標識：為在解除安裝重灌後保持統計的連續性，我們會讀取系統提供的裝置標識（Android 為 ANDROID_ID，iOS 為儲存在系統鑰匙串中的隨機 UUID），經不可逆雜湊後作為裝置標識；我們不會獲取 IMEI、MAC 地址、手機號等資訊。恢復出廠設定、更換應用簽名或清除系統鑰匙串後，該標識會發生變化；", "穩定設備標識：為在卸載重裝後保持統計的連續性，我們會讀取系統提供的設備標識（Android 為 ANDROID_ID，iOS 為保存在系統鑰匙串中的隨機 UUID），經不可逆哈希後作為設備標識；我們不會獲取 IMEI、MAC 地址、手機號等資訊。恢復出廠設定、更換應用簽名或清除系統鑰匙串後，該標識會發生變化；", "安定した端末識別子：アンインストールと再インストールをまたいで統計の連続性を保つため、システムが提供する端末識別子（Android では ANDROID_ID、iOS ではシステムのキーチェーンに保存されたランダム UUID）を読み取り、不可逆ハッシュをかけたものを端末識別子として使用します。IMEI、MAC アドレス、電話番号などは取得しません。工場出荷時のリセット、アプリ署名の変更、システムキーチェーンの消去後は、この識別子が変化します；"),
                     L("设备与系统信息：设备型号、品牌、厂商、Android 系统版本、系统 API 等级；", "Device and system information: device model, brand, manufacturer, Android version, and system API level;", "裝置與系統資訊：裝置型號、品牌、廠商、Android 系統版本、系統 API 等級；", "設備與系統資訊：設備型號、品牌、廠商、Android 系統版本、系統 API 等級；", "デバイスおよびシステム情報：端末モデル、ブランド、メーカー、Android バージョン、システム API レベル；"),
                     L("应用信息：本应用版本号；", "App information: the version number of the App;", "應用資訊：本應用版本號；", "應用資訊：本應用版本號；", "アプリ情報：本アプリのバージョン番号；"),
                     L("事件信息：安装事件、启动（活跃）事件及对应时间。", "Event information: installation and launch (activity) events, along with their timestamps.", "事件資訊：安裝事件、啟動（活躍）事件及對應時間。", "事件資訊：安裝事件、啟動（活躍）事件及對應時間。", "イベント情報：インストールイベント、起動（アクティブ）イベントとその時刻。"),
@@ -130,7 +131,7 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
         title = L("四、应用权限清单及使用目的", "4. App Permissions and Their Purposes", "四、應用權限清單及使用目的", "四、應用權限清單及使用目的", "4. アプリの権限一覧と使用目的"),
         blocks = listOf(
             PolicyBlock.Para(
-                L("本应用仅在实现具体功能所必需的范围内申请系统权限。所有权限均在您同意本隐私政策之后、于您使用对应功能时按需申请；您可以随时在系统「设置 - 应用 - Nexio 课程表 - 权限」中查看、授权或撤销。", "The App requests system permissions only within the scope necessary to implement specific features. All permissions are requested on demand, after you agree to this privacy policy and when you use the corresponding feature. You can view, grant, or revoke them at any time under the system's “Settings - Apps - Nexio Schedule - Permissions”.", "本應用僅在實現具體功能所必需的範圍內申請系統權限。所有權限均在您同意本隱私政策之後、於您使用對應功能時按需申請；您可以隨時在系統「設定 - 應用 - Nexio 課程表 - 權限」中檢視、授權或撤銷。", "本應用僅在實現具體功能所必需的範圍內申請系統權限。所有權限均在您同意本隱私政策之後、於您使用對應功能時按需申請；您可以隨時在系統「設定 - 應用 - Nexio 課程表 - 權限」中查看、授權或撤銷。", "本アプリは、各機能の実現に必要な範囲でのみシステム権限を要求します。すべての権限は、本プライバシーポリシーに同意いただいた後、該当機能をご利用になる際に必要に応じて要求します。システムの「設定 - アプリ - Nexio 時間割 - 権限」からいつでも確認・許可・取り消しができます。")
+                L("本应用仅在实现具体功能所必需的范围内申请系统权限。所有权限均在您同意本隐私政策之后、于您使用对应功能时按需申请；您可以随时在系统「设置 - 应用 - SCMC课程表 - 权限」中查看、授权或撤销。", "The App requests system permissions only within the scope necessary to implement specific features. All permissions are requested on demand, after you agree to this privacy policy and when you use the corresponding feature. You can view, grant, or revoke them at any time under the system's “Settings - Apps - SCMC Schedule - Permissions”.", "本應用僅在實現具體功能所必需的範圍內申請系統權限。所有權限均在您同意本隱私政策之後、於您使用對應功能時按需申請；您可以隨時在系統「設定 - 應用 - SCMC課程表 - 權限」中檢視、授權或撤銷。", "本應用僅在實現具體功能所必需的範圍內申請系統權限。所有權限均在您同意本隱私政策之後、於您使用對應功能時按需申請；您可以隨時在系統「設定 - 應用 - SCMC課程表 - 權限」中查看、授權或撤銷。", "本アプリは、各機能の実現に必要な範囲でのみシステム権限を要求します。すべての権限は、本プライバシーポリシーに同意いただいた後、該当機能をご利用になる際に必要に応じて要求します。システムの「設定 - アプリ - SCMC 時間割 - 権限」からいつでも確認・許可・取り消しができます。")
             ),
             PolicyBlock.Table(
                 headers = listOf(
@@ -340,7 +341,7 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
                 listOf(
                     L("查阅与更正：您的课程表等数据均可在本应用内直接查看、编辑和修改。", "Access and correction: your timetable and other data can be viewed, edited, and modified directly within the App.", "查閱與更正：您的課程表等資料均可在本應用內直接檢視、編輯和修改。", "查閲與更正：您的課程表等數據均可在本應用內直接查看、編輯和修改。", "閲覧と訂正：お客様の時間割などのデータは、本アプリ内で直接閲覧・編集・修正できます。"),
                     L("删除：您可在应用内删除课程、课表及本地备份数据；卸载本应用将删除设备本地存储的全部数据，但 iOS 系统钥匙串中的设备标识可能保留。", "Deletion: you can delete courses, timetables, and local backup data within the App; uninstalling the App deletes all data stored locally on the device, but the device identifier in the iOS system Keychain may remain.", "刪除：您可在應用內刪除課程、課表及本地備份資料；解除安裝本應用將刪除裝置本地儲存的全部資料，但 iOS 系統鑰匙串中的裝置標識可能保留。", "刪除：您可在應用內刪除課程、課表及本地備份數據；卸載本應用將刪除設備本地存儲的全部數據，但 iOS 系統鑰匙串中的設備標識可能保留。", "削除について：アプリ内で授業、時間割、ローカルバックアップデータを削除できます。アプリをアンインストールすると、端末内のローカルストレージに保存されたすべてのデータが削除されますが、iOS システムのキーチェーンに保存された端末識別子は残る場合があります。"),
-                    L("撤回授权：您可随时在系统「设置 - 应用 - Nexio 课程表 - 权限」中关闭定位、通知等权限，或在应用内关闭天气等功能；也可在「关于」页点击「撤回同意」。", "Withdrawal of consent: you can turn off permissions such as location and notifications at any time under the system's “Settings - Apps - Nexio Schedule - Permissions”, or disable features such as weather within the App; you can also tap “Withdraw consent” on the “About” page.", "撤回授權：您可隨時在系統「設定 - 應用 - Nexio 課程表 - 權限」中關閉定位、通知等權限，或在應用內關閉天氣等功能；也可在「關於」頁點選「撤回同意」。", "撤回授權：您可隨時在系統「設定 - 應用 - Nexio 課程表 - 權限」中關閉定位、通知等權限，或在應用內關閉天氣等功能；也可在「關於」頁點擊「撤回同意」。", "同意の撤回：位置情報や通知などの権限は、システムの「設定 - アプリ - Nexio 時間割 - 権限」でいつでもオフにできます。アプリ内で天気などの機能をオフにすることもできます。「概要」ページの「同意を撤回する」をタップしても構いません。"),
+                    L("撤回授权：您可随时在系统「设置 - 应用 - SCMC课程表 - 权限」中关闭定位、通知等权限，或在应用内关闭天气等功能；也可在「关于」页点击「撤回同意」。", "Withdrawal of consent: you can turn off permissions such as location and notifications at any time under the system's “Settings - Apps - SCMC Schedule - Permissions”, or disable features such as weather within the App; you can also tap “Withdraw consent” on the “About” page.", "撤回授權：您可隨時在系統「設定 - 應用 - SCMC課程表 - 權限」中關閉定位、通知等權限，或在應用內關閉天氣等功能；也可在「關於」頁點選「撤回同意」。", "撤回授權：您可隨時在系統「設定 - 應用 - SCMC課程表 - 權限」中關閉定位、通知等權限，或在應用內關閉天氣等功能；也可在「關於」頁點擊「撤回同意」。", "同意の撤回：位置情報や通知などの権限は、システムの「設定 - アプリ - SCMC 時間割 - 権限」でいつでもオフにできます。アプリ内で天気などの機能をオフにすることもできます。「概要」ページの「同意を撤回する」をタップしても構いません。"),
                     L("注销与删除服务器数据：本应用无账号体系，无需注销账户。若您希望删除与您设备标识关联的去标识化统计数据，或对信息处理有任何诉求，请发送邮件至 439089703@qq.com。", "Account cancellation and server data deletion: the App has no account system, so there is no account to cancel. If you wish to delete the de-identified statistics associated with your device identifier, or have any other request regarding the processing of your information, please email 439089703@qq.com.", "登出與刪除伺服器資料：本應用無賬號體系，無需登出賬戶。若您希望刪除與您裝置標識關聯的去標識化統計資料，或對資訊處理有任何訴求，請傳送郵件至 439089703@qq.com。", "註銷與刪除伺服器數據：本應用無賬號體系，無需註銷賬户。若您希望刪除與您設備標識關聯的去標識化統計數據，或對資訊處理有任何訴求，請發送郵件至 439089703@qq.com。", "退会およびサーバーデータの削除について：本アプリにはアカウント制度がないため、退会するアカウントはありません。端末識別子に関連付けられた匿名化統計データを削除したい場合、または情報の取り扱いについてご要望がある場合は、439089703@qq.com までメールをお送りください。"),
                 )
             ),
@@ -379,9 +380,9 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
             ),
             PolicyBlock.Bullets(
                 listOf(
-                    L("联系邮箱：439089703@qq.com", "Contact email: 439089703@qq.com", "聯絡郵箱：439089703@qq.com", "聯繫郵箱：439089703@qq.com", "連絡先メール：439089703@qq.com"),
-                    L("官方网站：nexioschedule.icu", "Official website: nexioschedule.icu", "官方網站：nexioschedule.icu", "官方網站：nexioschedule.icu", "公式サイト：nexioschedule.icu"),
-                    L("开源仓库：github.com/HaoZai000/NexioSchedule", "Open-source repository: github.com/HaoZai000/NexioSchedule", "開源倉庫：github.com/HaoZai000/NexioSchedule", "開源倉庫：github.com/HaoZai000/NexioSchedule", "オープンソースリポジトリ：github.com/HaoZai000/NexioSchedule"),
+                    L("上游联系邮箱：439089703@qq.com", "Upstream contact email: 439089703@qq.com", "上游聯絡郵箱：439089703@qq.com", "上游聯繫郵箱：439089703@qq.com", "上流の連絡先メール：439089703@qq.com"),
+                    L("上游网站：nexioschedule.icu", "Upstream website: nexioschedule.icu", "上游網站：nexioschedule.icu", "上游網站：nexioschedule.icu", "上流サイト：nexioschedule.icu"),
+                    L("开源仓库：github.com/$CAMPUS_UPDATE_REPOSITORY", "Open-source repository: github.com/$CAMPUS_UPDATE_REPOSITORY", "開源倉庫：github.com/$CAMPUS_UPDATE_REPOSITORY", "開源倉庫：github.com/$CAMPUS_UPDATE_REPOSITORY", "オープンソースリポジトリ：github.com/$CAMPUS_UPDATE_REPOSITORY"),
                 )
             ),
         )
@@ -434,7 +435,7 @@ fun PrivacyPolicyScreen(
                 item {
                     Column(modifier = Modifier.fillMaxWidth().padding(start = 14.dp, bottom = 8.dp)) {
                         Text(
-                            text = L("Nexio 课程表 隐私政策", "Nexio Schedule Privacy Policy", "Nexio 課程表 隱私政策", "Nexio 課程表 隱私政策", "Nexio 時間割 プライバシーポリシー")(),
+                            text = L("SCMC课程表 隐私政策", "SCMC Schedule Privacy Policy", "SCMC課程表 隱私政策", "SCMC課程表 隱私政策", "SCMC 時間割 プライバシーポリシー")(),
                             fontSize = 24.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = NexioTheme.colorScheme.onSurface
@@ -459,7 +460,7 @@ fun PrivacyPolicyScreen(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            text = L("本政策自 2026 年 10 月 2 日起生效，最近更新于 2026 年 11 月 15 日 · Nexio 课程表", "This policy is effective as of October 2, 2026 and was last updated on November 15, 2026 · Nexio Schedule", "本政策自 2026 年 10 月 2 日起生效，最近更新於 2026 年 11 月 15 日 · Nexio 課程表", "本政策自 2026 年 10 月 2 日起生效，最近更新於 2026 年 11 月 15 日 · Nexio 課程表", "本ポリシーは2026年10月2日から施行され、最終更新日は2026年11月15日です · Nexio 時間割")(),
+                            text = L("本政策自 2026 年 10 月 2 日起生效，最近更新于 2026 年 11 月 15 日 · SCMC课程表", "This policy is effective as of October 2, 2026 and was last updated on November 15, 2026 · SCMC Schedule", "本政策自 2026 年 10 月 2 日起生效，最近更新於 2026 年 11 月 15 日 · SCMC課程表", "本政策自 2026 年 10 月 2 日起生效，最近更新於 2026 年 11 月 15 日 · SCMC課程表", "本ポリシーは2026年10月2日から施行され、最終更新日は2026年11月15日です · SCMC 時間割")(),
                             fontSize = 12.sp,
                             color = NexioTheme.colorScheme.onSurfaceVariantActions,
                         )

@@ -1,4 +1,4 @@
-# Nexio 课程表 · 鸿蒙端 Gradle 版本目录
+# SCMC课程表 · 鸿蒙端 Gradle 版本目录
 # 鸿蒙是独立构建线（CPF-KMP-CMP 1.2.0 批次），版本与主构建不共用；本文件为该构建的唯一版本来源。
 
 [versions]
