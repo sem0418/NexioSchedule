@@ -1,6 +1,8 @@
 package com.haooz.chedule.ui.utils
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
@@ -359,7 +361,9 @@ fun performScheduleShare(
                 onSuccess = { created ->
                     // 有效期以服务端 expires_in 为准，向上取整到分钟，至少 1
                     val validMinutes = ((created.expiresInSeconds + 59) / 60).coerceAtLeast(1)
-                    copyShareCodeToClipboard(context, created.code)
+                    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(
+                        ClipData.newPlainText("Nexio Schedule", created.code),
+                    )
                     val ok = ShareImageGenerator.shareCard(
                         context,
                         created.code,
