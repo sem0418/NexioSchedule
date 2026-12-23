@@ -121,8 +121,9 @@ class CardLayerOrderTest {
 
     @Test
     fun `日程与课程同一张层序表`() {
-        val earlyCourse = course("course", startSection = 1, endSection = 2) // 08:00-09:30
-        val laterAgenda = agenda("agenda", "08:20", "09:00")
+        val earlyCourse = course("course", startSection = 1, endSection = 2)
+        val (start, end) = sectionTimes.getValue(2).split('-')
+        val laterAgenda = agenda("agenda", start, end)
 
         val ranks = cardLayerRanksOf(
             courses = listOf(earlyCourse),

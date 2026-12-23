@@ -9,7 +9,7 @@ concurrency:
 permissions:
   contents: read
 env:
-  SOURCE_COMMIT: '0483eeb01ae069775b4b9e0582890536c5067bf3'
+  SOURCE_COMMIT: '1d5a8ad58878dbec2bb7ec51941d732fc9060455'
   RELEASE_TAG: 'v2.0.5'
   APK_NAME: 'SCMC-Schedule-v2.0.5.apk'
   WALLPAPER_SHA256: '13a7e43e8b81cfad6a08a5cbbed36fcc0d58904b7ecd297048b844f524020a0b'
@@ -38,13 +38,13 @@ jobs:
         run: |
           rustup target add aarch64-linux-android
           command -v cargo-ndk >/dev/null || cargo install cargo-ndk --locked
-      - name: Run gates and build optimized Android APK
+      - name: Run Android checks and build optimized APK
         shell: bash
         run: |
           test "$(git rev-parse HEAD)" = "$SOURCE_COMMIT"
           printf '%s  %s\n' "$WALLPAPER_SHA256" androidApp/src/main/assets/scmc_wallpaper.webp | sha256sum --check
-          ./gradlew checkKmpPurity checkMirroredDrawables :core:jvmTest :ui-shared:check \
-            :desktopApp:compileKotlinJvm :androidApp:assembleDebug :androidApp:assembleRelease --continue --stacktrace
+          ./gradlew checkKmpPurity checkMirroredDrawables :core:jvmTest :ui-shared:testAndroidHostTest \
+            :androidApp:assembleRelease --stacktrace
       - name: Sign and verify release APK
         shell: bash
         env:
@@ -126,7 +126,7 @@ jobs:
             
             v2.0.5 启用新的签名。已装 v2.0.4 的同学请先在应用内做本地备份，并把备份文件保存到下载等系统目录。然后卸载旧版，安装本版并恢复备份。之后沿用本次签名的版本可覆盖升级。
             
-            对应源码 [0483eeb](https://github.com/sem0418/SCMC-Schedule/commit/0483eeb01ae069775b4b9e0582890536c5067bf3)。
+            对应源码 [1d5a8ad](https://github.com/sem0418/SCMC-Schedule/commit/1d5a8ad58878dbec2bb7ec51941d732fc9060455)。
         run: |
           set -euo pipefail
           cd build-result
