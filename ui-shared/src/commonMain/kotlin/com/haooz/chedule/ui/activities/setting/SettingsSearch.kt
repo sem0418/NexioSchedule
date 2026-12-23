@@ -44,6 +44,7 @@ import com.haooz.chedule.i18n.SettingsStr
 import com.haooz.chedule.i18n.TimeCfgStr
 import com.haooz.chedule.ui.components.LazyPageEmptyState
 import com.haooz.chedule.ui.components.text.material.Text
+import com.haooz.chedule.ui.data.changelogData
 import com.haooz.chedule.ui.navigation.AppRoute
 import com.haooz.chedule.ui.utils.AppMaterialSettings
 import com.haooz.chedule.ui.utils.PredictiveBackSettings
@@ -538,7 +539,7 @@ internal fun settingsSearchIndex(
     add(entry(about, SettingsStr.aboutApp(), AppRoute.About))
     add(entry(about, CommonStr.appLanguage(), AppRoute.About))
     add(entry(about, AboutStr.projectRepo(), AppRoute.About))
-    add(entry(about, AboutStr.changelog(), AppRoute.Changelog))
+    if (changelogData.isNotEmpty()) add(entry(about, AboutStr.changelog(), AppRoute.Changelog))
     add(entry(about, AboutStr.license(), AppRoute.License))
     add(entry(about, AboutStr.privacyPolicy(), AppRoute.PrivacyPolicy))
     add(entry(about, AboutStr.specialThanks(), AppRoute.About))

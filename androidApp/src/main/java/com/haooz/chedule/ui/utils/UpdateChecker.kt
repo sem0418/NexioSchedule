@@ -32,19 +32,23 @@ internal object UpdateChecker {
     private const val RELEASES_URL = "https://api.github.com/repos/$CAMPUS_UPDATE_REPOSITORY/releases"
     private const val APK_DOWNLOAD_PREFIX =
         "https://github.com/$CAMPUS_UPDATE_REPOSITORY/releases/download/"
+    // 这两个试用包沿用了开发编号，不能用它们和校版正式版比较。
+    private val previewsBeforeFirstRelease = setOf("v2.0.4", "v2.0.5")
 
-    /** 清掉上游的发布缓存，保留用户选定的通道和通知偏好。 */
+    /** 清理迁移前的来源和首发前试用包缓存。 */
     fun migrateReleaseSource() {
         val prefs = AppStorage.store(PREF_UPDATE)
-        if (prefs.getStringOrNull(KEY_RELEASE_REPOSITORY) == CAMPUS_UPDATE_REPOSITORY) return
-
         val oldTag = prefs.getStringOrNull(KEY_LATEST_TAG)
+        val repositoryChanged = prefs.getStringOrNull(KEY_RELEASE_REPOSITORY) != CAMPUS_UPDATE_REPOSITORY
+        if (!repositoryChanged && oldTag !in previewsBeforeFirstRelease) return
+
         prefs.edit {
             listOf(
-                "has_update", "last_check_date", "ignored_version", "download_source",
+                "has_update", "last_check_date", "ignored_version",
                 "latest_url", KEY_LATEST_APK_URL, KEY_LATEST_TAG,
                 "latest_name", "latest_body", "latest_date",
             ).forEach { remove(it) }
+            if (repositoryChanged) remove("download_source")
             if (!oldTag.isNullOrBlank()) {
                 remove(KEY_SHA_PREFIX + oldTag)
                 remove(KEY_SIZE_PREFIX + oldTag)
@@ -131,6 +135,7 @@ internal object UpdateChecker {
         for (i in 0 until arr.size()) {
             val release = arr[i].asJsonObject
             val tag = release.get("tag_name")?.asString ?: continue
+            if (tag in previewsBeforeFirstRelease) continue
             val ver = tag.removePrefix("v")
 
             if (channel == "stable") {
@@ -150,7 +155,7 @@ internal object UpdateChecker {
         if (json == null) return Pair(false, null)
         val tagName = json.get("tag_name")?.asString ?: ""
         val name = json.get("name")?.asString ?: ""
-        val body = json.get("body")?.asString ?: ""
+        val body = json.get("body")?.takeUnless { it.isJsonNull }?.asString.orEmpty()
         val htmlUrl = json.get("html_url")?.asString ?: ""
         val createdAt = json.get("created_at")?.asString ?: ""
 

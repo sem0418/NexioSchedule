@@ -1562,8 +1562,10 @@ private fun HeroCardFront(
                 checking = checking,
                 glass = glass,
             )
-            Spacer(modifier = Modifier.weight(1f))
-            ChangelogLink(onClick = onOpenChangelog)
+            if (changelogData.isNotEmpty()) {
+                Spacer(modifier = Modifier.weight(1f))
+                ChangelogLink(onClick = onOpenChangelog)
+            }
         }
     }
 }
