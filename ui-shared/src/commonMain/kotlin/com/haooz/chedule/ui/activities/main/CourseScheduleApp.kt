@@ -66,6 +66,7 @@ import com.haooz.chedule.ui.utils.FeatureLog
 import com.haooz.chedule.ui.utils.LocalHostNavigation
 import com.haooz.chedule.ui.utils.LocalNativeBottomBarHost
 import com.haooz.chedule.ui.utils.ShiftModeRequest
+import com.haooz.chedule.ui.utils.isAndroidPlatform
 import com.haooz.chedule.ui.utils.isAppDarkTheme
 import com.haooz.chedule.ui.utils.rememberAppSettingDark
 import com.haooz.chedule.ui.utils.rememberScheduleThemeMode
@@ -132,6 +133,7 @@ fun CourseScheduleApp(
     updateController: UpdateController? = null,
     showUpdateSettings: Boolean = true,
     supportsWebImport: Boolean = false,
+    onOnboardingFinished: () -> Unit = {},
 ) {
     // 语言偏好只在根组合恢复一次，AppLanguage.set 自行落盘
     remember { AppLanguage.init(LanguageStore.load()) }
@@ -157,7 +159,10 @@ fun CourseScheduleApp(
                     saveImportPromptState("pending")
                 }
             },
-            onFinish = { showOnboarding = false },
+            onFinish = {
+                showOnboarding = false
+                onOnboardingFinished()
+            },
         )
         return
     }
@@ -262,7 +267,7 @@ fun CourseScheduleApp(
             switchScheduleContentBackdrop,
         )
         mainContentBackdrop = remember(state, pageLayers) {
-            MainTabBackdrop(pageLayers) { mainTabPosition }
+            MainTabBackdrop(pageLayers, trackOffset = !isAndroidPlatform) { mainTabPosition }
         }
         // 「回到今日」按钮单独一层再进组合层（一层只能有一个录制点）。
         backToNowSampleBackdrop = rememberLayerBackdrop()
@@ -753,11 +758,7 @@ fun CourseScheduleApp(
                 )
             }
             // 横移过程由固定采样端跟踪，等位置交接完成后再为落页补录。
-            val recordedTab = if (useVerticalMainPager || isShiftMode) {
-                mainTabPosition.currentPage
-            } else {
-                mainTabSwitchState.settledPage
-            }
+            val recordedTab = mainTabPosition.settledPage
             val liquidGlassRecordKey = remember(
                 recordedTab,
                 isShiftMode,

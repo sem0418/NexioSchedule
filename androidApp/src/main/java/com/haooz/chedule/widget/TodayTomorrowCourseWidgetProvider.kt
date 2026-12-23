@@ -69,6 +69,18 @@ class TodayTomorrowCourseWidgetProvider : AppWidgetProvider() {
             }
             context.sendBroadcast(intent)
         }
+
+        /** 首次引导结束后交给桌面处理添加确认，已有该组件时不重复请求。 */
+        fun requestInitialPin(context: Context) {
+            val manager = AppWidgetManager.getInstance(context)
+            val provider = ComponentName(context, TodayTomorrowCourseWidgetProvider::class.java)
+            if (!manager.isRequestPinAppWidgetSupported || manager.getAppWidgetIds(provider).isNotEmpty()) return
+            try {
+                manager.requestPinAppWidget(provider, null, null)
+            } catch (_: IllegalStateException) {
+                // 用户可在请求发出前离开前台，稍后仍可从桌面添加。
+            }
+        }
     }
 
     override fun onUpdate(

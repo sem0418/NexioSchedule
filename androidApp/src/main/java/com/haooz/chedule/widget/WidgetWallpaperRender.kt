@@ -21,7 +21,6 @@ import com.haooz.chedule.data.WallpaperStore
 import com.haooz.chedule.data.WidgetWallpaperStore
 import com.haooz.chedule.data.appearance.ThemeMode
 import com.haooz.chedule.data.calculateWidgetCropRect
-import com.haooz.chedule.data.platform.AppFiles
 import com.haooz.chedule.data.platform.NexioLog
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -410,16 +409,8 @@ object WidgetWallpaperRender {
             cacheRevision = WidgetWallpaperStore.revision
         }
         if (bitmapCache.containsKey(key)) return bitmapCache[key]
-        val decoded = try {
-            val file = AppFiles.root.resolve(WidgetWallpaperStore.fileNameFor(key))
-            if (!file.exists()) {
-                null
-            } else {
-                val bytes = file.readBytes()
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-            }
-        } catch (_: Exception) {
-            null
+        val decoded = WidgetWallpaperStore.readBytes(key)?.let { bytes ->
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
         }
         bitmapCache[key] = decoded
         return decoded

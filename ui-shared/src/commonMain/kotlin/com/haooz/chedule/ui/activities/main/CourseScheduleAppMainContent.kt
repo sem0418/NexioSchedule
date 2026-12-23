@@ -236,9 +236,9 @@ internal fun CourseScheduleAppMainContent(
         val mainLayerRedraw = LocalMainLayerRedrawSignal.current
         val tabGlassRedraw: () -> Unit = remember(mainTabPosition, mainLayerRedraw) {
             {
-                // 主 tab pager 平移与落定页
-                mainTabPosition.offsetFraction
-                mainTabPosition.currentPage
+                // Android 让页面图层负责平移，卡片只在落定后重新读取壁纸坐标。
+                if (!isAndroidPlatform) mainTabPosition.offsetFraction
+                mainTabPosition.settledPage
                 todayPageState.settledPage
                 weekPageState.settledPage
                 // 侧栏展开/收起：页内留白在 layout 期插值，卡片跟着横移
@@ -251,7 +251,7 @@ internal fun CourseScheduleAppMainContent(
 
         // 整屏录制包含页间位移；横向切换的两张主页只录各自的局部内容。
         val liquidGlassMustRecord: () -> Boolean = remember(pageMustRecord, mainTabPosition) {
-            { pageMustRecord() || mainTabPosition.isAnimating }
+            { pageMustRecord() || (!isAndroidPlatform && mainTabPosition.isAnimating) }
         }
         val homeMustRecord = if (mainTabSwipe != null) pageMustRecord else liquidGlassMustRecord
 
@@ -424,9 +424,9 @@ internal fun CourseScheduleAppMainContent(
                 chromeBarNavSampling.moved() ||
                         scheduleScrollState.isScrollInProgress ||
                         todayListScrollInProgress.value ||
-                        weekPageState.isAnimating ||
-                        todayPageState.isAnimating ||
-                        mainTabPosition.isAnimating
+                        (!isAndroidPlatform && (
+                            weekPageState.isAnimating || todayPageState.isAnimating || mainTabPosition.isAnimating
+                        ))
             }
         }
 

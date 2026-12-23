@@ -8,7 +8,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import com.haooz.chedule.data.appearance.ThemeMode
 import com.haooz.chedule.data.platform.AppFiles
+import com.haooz.chedule.data.platform.ioDispatcher
 import com.haooz.chedule.data.storage.AppStorage
+import kotlinx.coroutines.withContext
 
 /**
  * 小部件壁纸，与 App 壁纸（[WallpaperStore]）分开存：小部件是独立画布，换主界面壁纸不应改动桌面组件；共用 [WallpaperBackend] 编解码。
@@ -33,6 +35,9 @@ object WidgetWallpaperStore {
      */
     private const val MAX_SIDE = 1600
 
+    /** 由宿主为今明组件指定内置壁纸。 */
+    var todayTomorrowDefaultAsset: String? = null
+
     /**
      * 变更计数。预览页靠它触发重读 —— 位图本身不进全局 state，
      * 否则换一张图会把整棵界面标记成脏的。
@@ -44,11 +49,24 @@ object WidgetWallpaperStore {
 
     private fun fileFor(key: String) = AppFiles.root.resolve(fileNameFor(key))
 
-    /** 是否已经有壁纸（只看磁盘，不解码）。 */
+    private fun defaultAssetFor(key: String): String? =
+        todayTomorrowDefaultAsset?.takeIf {
+            key == KEY_TODAY_TOMORROW && !AppStorage.store(PREFS).getBoolean("wallpaper_cleared_$key", false)
+        }
+
+    /** 只检查壁纸来源，不解码。 */
     fun exists(key: String): Boolean = try {
-        fileFor(key).exists()
+        fileFor(key).exists() || defaultAssetFor(key) != null
     } catch (_: Exception) {
         false
+    }
+
+    /** 预览与桌面渲染共用同一份壁纸来源。 */
+    fun readBytes(key: String): ByteArray? = try {
+        val file = fileFor(key)
+        if (file.exists()) file.readBytes() else defaultAssetFor(key)?.let(AppFiles::readAsset)
+    } catch (_: Exception) {
+        null
     }
 
     /** 当前内存里的实例（不解码、不读盘）；没加载过返回 null。 */
@@ -63,14 +81,9 @@ object WidgetWallpaperStore {
     suspend fun load(key: String, forceReload: Boolean = false): ImageBitmap? {
         if (!forceReload) cache[key]?.let { return it }
         val backend = WallpaperStore.backend ?: return null
-        val file = fileFor(key)
-        if (!file.exists()) return null
-        val bytes = try {
-            file.readBytes()
-        } catch (_: Exception) {
-            return null
-        }
-        val decoded = backend.decodeBytes(bytes) ?: return null
+        val decoded = withContext(ioDispatcher) {
+            readBytes(key)?.let { backend.decodeBytes(it) }
+        } ?: return null
         cache[key] = decoded
         return decoded
     }
@@ -104,6 +117,9 @@ object WidgetWallpaperStore {
     /** 删磁盘文件并清缓存。 */
     fun clear(key: String) {
         cache.remove(key)
+        if (key == KEY_TODAY_TOMORROW && todayTomorrowDefaultAsset != null) {
+            AppStorage.store(PREFS).edit { putBoolean("wallpaper_cleared_$key", true) }
+        }
         try {
             fileFor(key).delete()
         } catch (_: Exception) {
