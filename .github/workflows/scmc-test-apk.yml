@@ -1,18 +1,27 @@
-name: SCMC performance test APK
+name: SCMC Schedule v2.0.5 release
 on:
   push:
     branches: [scmc-apk-5677c4e]
-  workflow_dispatch:
+    paths: [.github/workflows/scmc-test-apk.yml]
+concurrency:
+  group: scmc-release-v205
+  cancel-in-progress: false
 permissions:
   contents: read
+env:
+  SOURCE_COMMIT: 'fc877c2081e8de6f12215c9585fed3110d41bc67'
+  RELEASE_TAG: 'v2.0.5'
+  APK_NAME: 'SCMC-Schedule-v2.0.5.apk'
+  WALLPAPER_SHA256: '25e9df91c8feaf2b1b68f849908bedeb33dba431895b886dff14bc64009d2c1b'
+  SIGNER_SHA256: 'ae34b57f7b3a186b3c0d415fb7399035d9171e1c78679df76438fb2e72f9d250'
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 42
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 71a1f07fbf9efe580fd2efa8a3e08c70ccd6273b
+          ref: ${{ env.SOURCE_COMMIT }}
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -28,83 +37,113 @@ jobs:
       - name: Prepare Android Rust target
         run: |
           rustup target add aarch64-linux-android
-          cargo install cargo-ndk --locked
-      - name: Configure the side-by-side test APK
+          command -v cargo-ndk >/dev/null || cargo install cargo-ndk --locked
+      - name: Run gates and build optimized Android APK
         shell: bash
         run: |
-          test "$(git rev-parse HEAD)" = '71a1f07fbf9efe580fd2efa8a3e08c70ccd6273b'
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-
-          gradle = Path("androidApp/build.gradle.kts")
-          text = gradle.read_text()
-          assert text.count('applicationId = "com.haooz.chedule.scmc"') == 1
-          assert text.count('versionName = "2.0.4"') == 1
-          gradle.write_text(text.replace('applicationId = "com.haooz.chedule.scmc"', 'applicationId = "com.haooz.chedule.scmc.preview"')
-                                .replace('versionName = "2.0.4"', 'versionName = "2.0.4-test.71a1f07"'))
-
-          labels = {
-              "values": "SCMC课程表测试版",
-              "values-en": "SCMC Schedule Test",
-              "values-zh-rTW": "SCMC課程表測試版",
-              "values-zh-rHK": "SCMC課程表測試版",
-              "values-ja": "SCMC 時間割 テスト版",
-          }
-          for folder, label in labels.items():
-              strings = Path("androidApp/src/main/res") / folder / "strings.xml"
-              content, edits = re.subn(r'(<string name="app_name">)[^<]+(</string>)',
-                                       lambda match: match[1] + label + match[2], strings.read_text())
-              assert edits == 1, folder
-              strings.write_text(content)
-
-          privacy = Path("ui-shared/src/commonMain/kotlin/com/haooz/chedule/ui/activities/PrivacyPolicyScreen.kt")
-          value = privacy.read_text()
-          assert value.count("com.haooz.chedule.scmc") == 5
-          privacy.write_text(value.replace("com.haooz.chedule.scmc", "com.haooz.chedule.scmc.preview"))
-          PY
-          git diff --check
-      - name: Build the optimized APK
+          test "$(git rev-parse HEAD)" = "$SOURCE_COMMIT"
+          printf '%s  %s\n' "$WALLPAPER_SHA256" androidApp/src/main/assets/scmc_wallpaper.webp | sha256sum --check
+          ./gradlew checkKmpPurity checkMirroredDrawables :core:jvmTest :ui-shared:check \
+            :desktopApp:compileKotlinJvm :androidApp:assembleDebug :androidApp:assembleRelease --stacktrace
+      - name: Sign and verify release APK
         shell: bash
-        run: ./gradlew checkKmpPurity checkMirroredDrawables :androidApp:assembleRelease --stacktrace
-      - name: Sign and verify the test APK
-        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SCMC_V2_RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.SCMC_V2_RELEASE_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
           umask 077
-          test "$(git rev-parse HEAD)" = '71a1f07fbf9efe580fd2efa8a3e08c70ccd6273b'
+          : "${KEYSTORE_BASE64:?Signing keystore missing}"
+          : "${KEYSTORE_PASSWORD:?Signing password missing}"
+          test "$(git rev-parse HEAD)" = "$SOURCE_COMMIT"
           mapfile -t apks < <(find androidApp/build/outputs/apk/release -maxdepth 1 -name '*.apk')
           test "${#apks[@]}" = 1
           build_tools="$ANDROID_HOME/build-tools/37.0.0"
-          signing_dir=$(mktemp -d "$RUNNER_TEMP/scmc-test-signing.XXXXXXXX")
+          signing_dir=$(mktemp -d "$RUNNER_TEMP/scmc-release-signing.XXXXXXXX")
           trap 'rm -rf "$signing_dir"' EXIT
-          openssl rand -hex 32 > "$signing_dir/storepass"
-          keytool -genkeypair -storetype PKCS12 -keystore "$signing_dir/test.p12" \
-            -alias scmc-test -keyalg RSA -keysize 3072 -validity 3650 -dname "CN=SCMC Schedule Test" \
-            -storepass:file "$signing_dir/storepass" -keypass:file "$signing_dir/storepass"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$signing_dir/release.p12"
+          printf '%s\n' "$KEYSTORE_PASSWORD" > "$signing_dir/storepass"
+          unset KEYSTORE_BASE64 KEYSTORE_PASSWORD
           mkdir -p build-result
           "$build_tools/zipalign" -f -P 16 4 "${apks[0]}" "$signing_dir/aligned.apk"
-          output=build-result/SCMC-Schedule-2.0.4-71a1f07-test.apk
-          "$build_tools/apksigner" sign --ks "$signing_dir/test.p12" --ks-key-alias scmc-test \
+          output="build-result/$APK_NAME"
+          "$build_tools/apksigner" sign --ks "$signing_dir/release.p12" --ks-key-alias scmc-release-v2 \
             --ks-pass "file:$signing_dir/storepass" --v4-signing-enabled false \
             --out "$output" "$signing_dir/aligned.apk"
           "$build_tools/apksigner" verify --verbose --print-certs "$output" > build-result/signature.txt
-          grep -E '^Verified using v2 scheme.*: true$|^Number of signers: 1$|certificate SHA-256 digest:' build-result/signature.txt
+          grep -E '^Verified using v2 scheme.*: true$' build-result/signature.txt
+          grep -Fx 'Number of signers: 1' build-result/signature.txt
+          grep -Fx "Signer #1 certificate SHA-256 digest: $SIGNER_SHA256" build-result/signature.txt
           "$build_tools/zipalign" -c -P 16 4 "$output"
           "$build_tools/aapt" dump badging "$output" > build-result/apk-badging.txt
-          grep -F "package: name='com.haooz.chedule.scmc.preview' versionCode='204' versionName='2.0.4-test.71a1f07'" build-result/apk-badging.txt
-          grep -Fx "application-label:'SCMC课程表测试版'" build-result/apk-badging.txt
+          grep -F "package: name='com.haooz.chedule.scmc' versionCode='205' versionName='2.0.5'" build-result/apk-badging.txt
+          grep -Fx "application-label:'SCMC课程表'" build-result/apk-badging.txt
           grep -Fx "native-code: 'arm64-v8a'" build-result/apk-badging.txt
+          grep -Fx "sdkVersion:'26'" build-result/apk-badging.txt
+          grep -F "android.permission.ACCESS_COARSE_LOCATION" build-result/apk-badging.txt
           if grep -q '^application-debuggable' build-result/apk-badging.txt; then exit 1; fi
           test -s androidApp/build/outputs/mapping/release/mapping.txt
+          "$build_tools/aapt" dump xmltree "$output" AndroidManifest.xml > "$signing_dir/manifest.txt"
+          grep -F 'TodayTomorrowCourseWidgetProvider' "$signing_dir/manifest.txt"
           unzip -Z1 "$output" > "$signing_dir/entries.txt"
           grep -Fx 'assets/dexopt/baseline.prof' "$signing_dir/entries.txt"
-          printf '%s\n' '71a1f07fbf9efe580fd2efa8a3e08c70ccd6273b' > build-result/source-commit.txt
+          unzip -p "$output" assets/scmc_wallpaper.webp > "$signing_dir/bundled-wallpaper.webp"
+          printf '%s  %s\n' "$WALLPAPER_SHA256" "$signing_dir/bundled-wallpaper.webp" | sha256sum --check
+          printf '%s\n' "$SOURCE_COMMIT" > build-result/source-commit.txt
           cd build-result
-          sha256sum 'SCMC-Schedule-2.0.4-71a1f07-test.apk' > SHA256SUMS
+          sha256sum "$APK_NAME" > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: SCMC-Schedule-71a1f07-test-apk
+          name: SCMC-Schedule-v2.0.5-signed
           path: build-result/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
+  release:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: SCMC-Schedule-v2.0.5-signed
+          path: build-result
+      - name: Attach verified APK and publish latest GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_NOTES: |
+            ### 更新内容
+            
+            - 默认课表背景更换为新版照片，已有的自定义背景与无背景选择会保留。
+            - 减少「今日／课程表」切换和课表翻周时的玻璃采样，页面落定后更新采样位置。
+            - 首次引导完成后为默认开启的天气显示请求粗略位置权限，再发起「今明课程」4×2 桌面小组件的添加请求。小组件默认使用同一张照片，支持的桌面会弹出确认。
+            
+            ### 安装与升级
+            
+            适用于 Android 8.0 及以上的 ARM64 设备。
+            
+            v2.0.5 启用新的签名。已装 v2.0.4 的同学请先在应用内做本地备份，并把备份文件保存到下载等系统目录。然后卸载旧版，安装本版并恢复备份。之后沿用本次签名的版本可覆盖升级。
+            
+            对应源码 [fc877c2](https://github.com/sem0418/SCMC-Schedule/commit/fc877c2081e8de6f12215c9585fed3110d41bc67)。
+        run: |
+          set -euo pipefail
+          cd build-result
+          sha256sum --check SHA256SUMS
+          test "$(cat source-commit.txt)" = "$SOURCE_COMMIT"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/campus" --jq .object.sha)" = "$SOURCE_COMMIT"
+          artifact_digest=$(cut -d' ' -f1 SHA256SUMS)
+          notes_file="$RUNNER_TEMP/scmc-v205-notes.md"
+          printf '%s\n\nAPK SHA-256 `%s`\n' "$RELEASE_NOTES" "$artifact_digest" > "$notes_file"
+          gh release create "$RELEASE_TAG" "$APK_NAME" --repo "$GITHUB_REPOSITORY" \
+            --target "$SOURCE_COMMIT" --title "SCMC课程表 $RELEASE_TAG" --notes-file "$notes_file" --draft
+          release_json=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json databaseId,isDraft,tagName,targetCommitish)
+          release_id=$(jq -r .databaseId <<< "$release_json")
+          test "$(jq -r '.isDraft' <<< "$release_json")" = true
+          test "$(jq -r '.targetCommitish' <<< "$release_json")" = "$SOURCE_COMMIT"
+          assets=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets")
+          jq -e --arg name "$APK_NAME" --arg digest "sha256:$artifact_digest" --argjson size "$(stat -c %s "$APK_NAME")" \
+            'any(.[]; .name == $name and .digest == $digest and .size == $size and .state == "uploaded")' <<< "$assets" >/dev/null
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name' | grep -Fx "$RELEASE_TAG"

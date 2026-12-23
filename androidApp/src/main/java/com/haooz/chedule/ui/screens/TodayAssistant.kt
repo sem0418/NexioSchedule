@@ -7,7 +7,10 @@ package com.haooz.chedule.ui.screens
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.location.Location
 import android.location.LocationManager
+import android.os.Build
+import android.os.CancellationSignal
 import androidx.activity.compose.LocalActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -24,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
 import com.haooz.chedule.data.platform.PrivacyConsent
 import com.haooz.chedule.data.storage.AppStorage
 import com.haooz.chedule.data.storage.getStringOrNull
@@ -35,11 +39,20 @@ import com.haooz.chedule.weather.WeatherRepository
 import com.haooz.chedule.weather.WeatherStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
 import kotlin.time.Duration.Companion.milliseconds
 
 /** 卡片自己的三种"没有数据"状态，有快照时全被覆盖。 */
 private enum class WeatherPhase { IDLE, NEEDS_LOCATION, FAILED }
+
+internal fun Context.hasWeatherLocationPermission(): Boolean =
+    ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+        PackageManager.PERMISSION_GRANTED ||
+        ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
+        PackageManager.PERMISSION_GRANTED
 
 /**
  * 设置页改天气源后作废缓存 —— 下次进今日页按新设置重拉。
@@ -75,6 +88,34 @@ private fun getLastKnownLocation(context: Context, useLocation: Boolean): androi
     }
 }
 
+/** 新安装时可能没有定位缓存，授权后在后台等待一次可取消的粗略定位。 */
+@Suppress("MissingPermission")
+private suspend fun getInitialWeatherLocation(context: Context): Location? {
+    if (!context.hasWeatherLocationPermission()) return null
+    val manager = context.getSystemService(LocationManager::class.java) ?: return null
+    return try {
+        val provider = when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && manager.isProviderEnabled(LocationManager.FUSED_PROVIDER) ->
+                LocationManager.FUSED_PROVIDER
+            manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
+            else -> return null
+        }
+        withTimeoutOrNull(5_000L) {
+            suspendCancellableCoroutine { continuation ->
+                val cancellation = CancellationSignal()
+                continuation.invokeOnCancellation { cancellation.cancel() }
+                LocationManagerCompat.getCurrentLocation(
+                    manager, provider, cancellation, ContextCompat.getMainExecutor(context),
+                ) { location -> continuation.resume(location) }
+            }
+        }
+    } catch (_: SecurityException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+}
+
 // 记录上次定位：关掉定位权限后仍能靠它出天气（城市级精度够用很久）
 private fun saveLastLocation(lngLat: String, name: String?) {
     AppStorage.store("weather_prefs").edit {
@@ -104,12 +145,13 @@ private suspend fun fetchWeather(
     hasLocationPermission: Boolean,
 ): WeatherPhase = withContext(Dispatchers.IO) {
     val sourceKey = AppStorage.store("weather_prefs").getString("weather_source", "fusion")
-    val loc = getLastKnownLocation(context, hasLocationPermission)
-    // 无权限时回退上次存下的经纬度：城市级精度够用很久
-    val coords = if (loc != null) Pair(loc.latitude, loc.longitude)
-    else readLastLngLat()?.let { (lng, lat) -> Pair(lat, lng) }
-        ?: return@withContext WeatherPhase.NEEDS_LOCATION
+    val coords = getLastKnownLocation(context, hasLocationPermission)?.let { it.latitude to it.longitude }
+        ?: readLastLngLat()?.let { (lng, lat) -> lat to lng }
+        ?: if (hasLocationPermission) {
+            getInitialWeatherLocation(context)?.let { it.latitude to it.longitude }
+        } else null
     val (lat, lng) = coords
+        ?: return@withContext WeatherPhase.NEEDS_LOCATION
     val place = WeatherPlace(latitude = lat, longitude = lng)
     val loaded = WeatherStore.ensureLoaded(place, WeatherRepository.Source.from(sourceKey))
     if (loaded != null) {
@@ -124,8 +166,8 @@ private suspend fun fetchWeather(
 /**
  * 壳层引导：不依赖今日页也拉一次天气。
  *
- * 课表页顶栏同样显示天气，不能等用户切到今日页才加载。只读已缓存的定位，
- * 不申请权限、不弹框；拉取结果仍由 [WeatherStore] 广播。
+ * 课表页顶栏同样显示天气，不能等用户切到今日页才加载。
+ * 授权由引导或用户操作发起，天气结果由 [WeatherStore] 广播。
  */
 @Composable
 fun WeatherBootstrap() {
@@ -171,21 +213,13 @@ fun rememberWeather(): Triple<WeatherData, Boolean, () -> Unit> {
     val refreshToken by WeatherStore.refreshToken.collectAsState()
 
     var phase by remember { mutableStateOf(WeatherPhase.IDLE) }
-    var hasLocationPermission by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(
-                context, Manifest.permission.ACCESS_FINE_LOCATION
-            ) == PackageManager.PERMISSION_GRANTED ||
-            ContextCompat.checkSelfPermission(
-                context, Manifest.permission.ACCESS_COARSE_LOCATION
-            ) == PackageManager.PERMISSION_GRANTED
-        )
+    val hasLocationPermission = remember(context, refreshToken) {
+        context.hasWeatherLocationPermission()
     }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { grants ->
-        hasLocationPermission = grants.values.any { it }
-        if (hasLocationPermission) WeatherStore.invalidate() // 授权后强制刷新
+        if (grants.values.any { it }) WeatherStore.invalidate()
     }
 
     var refreshTrigger by remember { mutableIntStateOf(0) }

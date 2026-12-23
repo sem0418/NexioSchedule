@@ -10,6 +10,7 @@ import androidx.core.graphics.scale
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.haooz.chedule.data.appearance.AppearancePrefs
+import com.haooz.chedule.data.appearance.AppearanceStore
 import com.haooz.chedule.data.appearance.CardContentAlignment
 import com.haooz.chedule.data.appearance.CardRefractionLevel
 import com.haooz.chedule.data.appearance.CardTextColor
@@ -20,6 +21,7 @@ import com.haooz.chedule.data.storage.getStringOrNull
 import com.haooz.chedule.data.util.ignoreFailure
 import java.io.File
 import java.io.FileOutputStream
+import java.security.MessageDigest
 
 // ════════════════════════════════════════════════════════════════════════
 //  课表外观（Android 宿主侧）：启动初始化 + 老数据迁移 + 壁纸文件 I/O。
@@ -102,6 +104,11 @@ object ScheduleAppearance {
 
     /** 壁纸文件名（存 filesDir） */
     private const val WALLPAPER_FILE = "appearance_wallpaper.webp"
+    internal const val CAMPUS_WALLPAPER_ASSET = "scmc_wallpaper.webp"
+    private const val CAMPUS_WALLPAPER_REVISION = 2
+    private const val PREVIOUS_CAMPUS_WALLPAPER_SIZE = 565628L
+    private const val PREVIOUS_CAMPUS_WALLPAPER_SHA256 =
+        "48e97bfe80cf9018d4c7d5a53ff7ba6a1bc73152cc9f057b21aac5b28e355688"
 
     /**
      * 壁纸解码结果的原始像素缓存（宽、高、ARGB_8888 平铺）。
@@ -241,6 +248,7 @@ object ScheduleAppearance {
     }
 
     /** 缩放到屏幕分辨率后以 WebP 有损 80 存储 */
+    @Synchronized
     fun saveWallpaper(bitmap: Bitmap): Boolean {
         return try {
             val (targetW, targetH) = wallpaperTargetBounds()
@@ -262,38 +270,53 @@ object ScheduleAppearance {
         }
     }
 
-    /** 首次启动时安装校版壁纸，用户清除后仍可使用无壁纸模式。 */
+    /** 仅安装到新用户或仍在使用上一张校版默认壁纸的用户。 */
+    @Synchronized
     fun installCampusWallpaper() {
-        val prefs = AppStorage.store("appearance_settings")
-        if (prefs.getBoolean("scmc_wallpaper_initialized", false)) return
+        val prefs = AppStorage.store(FILE)
+        if (prefs.getInt("scmc_wallpaper_revision", 0) >= CAMPUS_WALLPAPER_REVISION) return
 
         val file = File(appContext.filesDir, WALLPAPER_FILE)
-        if (!file.exists()) {
+        val isFirstInstall = !file.exists() && !prefs.getBoolean("scmc_wallpaper_initialized", false)
+        val isPreviousDefault = file.length() == PREVIOUS_CAMPUS_WALLPAPER_SIZE &&
+            MessageDigest.getInstance("SHA-256").digest(file.readBytes())
+                .joinToString("") { it.toUByte().toString(16).padStart(2, '0') } == PREVIOUS_CAMPUS_WALLPAPER_SHA256
+        if (isFirstInstall || isPreviousDefault) {
+            wallpaperCache.remove(WALLPAPER_FILE)
+            File(appContext.filesDir, WALLPAPER_RAW_CACHE).delete()
             val destination = android.util.AtomicFile(file)
             val output = destination.startWrite()
             try {
-                appContext.assets.open("scmc_wallpaper.webp").use { it.copyTo(output) }
+                appContext.assets.open(CAMPUS_WALLPAPER_ASSET).use { it.copyTo(output) }
                 destination.finishWrite(output)
             } catch (error: Exception) {
                 destination.failWrite(output)
                 throw error
             }
+            if (isPreviousDefault) AppearanceStore.saveWallpaperIsLight(null)
         }
-        prefs.edit { putBoolean("scmc_wallpaper_initialized", true) }
+        prefs.edit {
+            putBoolean("scmc_wallpaper_initialized", true)
+            putInt("scmc_wallpaper_revision", CAMPUS_WALLPAPER_REVISION)
+        }
     }
 
     /** 带 Lru 缓存；解码按屏幕分辨率降采样 */
+    @Synchronized
     fun loadWallpaper(): Bitmap? {
         wallpaperCache.get(WALLPAPER_FILE)?.let { return it }
         val file = File(appContext.filesDir, WALLPAPER_FILE)
         val rawCache = File(appContext.filesDir, WALLPAPER_RAW_CACHE)
-        // 壁纸已被清掉（webp 没了）但像素缓存还在：先作废，否则会读回一张已经删掉的壁纸
-        if (rawCache.exists() && !file.exists()) rawCache.delete()
-        loadRawCache()?.let {
-            wallpaperCache.put(WALLPAPER_FILE, it)
-            return it
+        if (!file.exists()) {
+            rawCache.delete()
+            return null
         }
-        if (!file.exists()) return null
+        if (rawCache.isFile && rawCache.lastModified() >= file.lastModified()) {
+            loadRawCache()?.let {
+                wallpaperCache.put(WALLPAPER_FILE, it)
+                return it
+            }
+        }
         return try {
             val (targetW, targetH) = wallpaperTargetBounds()
             // 先读尺寸再降采样，避免超大图一次性解码耗尽内存

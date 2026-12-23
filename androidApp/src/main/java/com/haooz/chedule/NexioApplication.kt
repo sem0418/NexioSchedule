@@ -8,6 +8,7 @@ import com.haooz.chedule.data.AndroidWallpaperBackend
 import com.haooz.chedule.data.NativePixels
 import com.haooz.chedule.data.ScheduleAppearance
 import com.haooz.chedule.data.WallpaperStore
+import com.haooz.chedule.data.WidgetWallpaperStore
 import com.haooz.chedule.data.platform.AgendaCalendarBridge
 import com.haooz.chedule.data.platform.AppFiles
 import com.haooz.chedule.data.platform.AppInfo
@@ -121,6 +122,7 @@ class NexioApplication : Application() {
         // WallpaperStore 通过「接口 + 启动注入」委托 AndroidWallpaperBackend。
         val wallpaperBackend = AndroidWallpaperBackend()
         WallpaperStore.backend = wallpaperBackend
+        WidgetWallpaperStore.todayTomorrowDefaultAsset = ScheduleAppearance.CAMPUS_WALLPAPER_ASSET
 
         WallpaperStore.initialLoader = {
             withContext(Dispatchers.IO) {

@@ -125,6 +125,7 @@ import com.haooz.chedule.ui.utils.cardLayerItem
 import com.haooz.chedule.ui.utils.cardLayerOrder
 import com.haooz.chedule.ui.utils.courseCardSolidBacking
 import com.haooz.chedule.ui.utils.hostVerticalBarEdge
+import com.haooz.chedule.ui.utils.isAndroidPlatform
 import com.haooz.chedule.ui.utils.isAppDarkTheme
 import com.haooz.chedule.ui.utils.schedulePageBackgroundColor
 import com.haooz.chedule.ui.utils.screenHeightDp
@@ -295,7 +296,8 @@ fun MainScheduleScreen(
     ) {
         {
             externalScrollState.value
-            pageState.offsetFraction
+            if (!isAndroidPlatform) pageState.offsetFraction
+            pageState.settledPage
             overScrollState.offset
             // 回弹由 scrollEdge 自己的弹簧做，位移写在边缘状态上：
             // externalScrollState 在回弹期间不动，只读它玻璃会停在回弹前那一帧

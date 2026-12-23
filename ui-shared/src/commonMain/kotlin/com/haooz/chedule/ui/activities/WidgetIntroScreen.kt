@@ -80,6 +80,8 @@ import com.haooz.chedule.ui.components.PageSwitchState
 import com.haooz.chedule.ui.components.pageTopExtra
 import com.haooz.chedule.ui.components.rememberPageSwitchState
 import com.haooz.chedule.ui.components.text.material.Text
+import com.haooz.chedule.ui.utils.isAndroidPlatform
+import com.haooz.chedule.ui.utils.isAnimationBlurEnabled
 import com.haooz.chedule.ui.utils.isAppDarkTheme
 import com.haooz.chedule.ui.utils.isIosPlatform
 import com.haooz.chedule.uishared.resources.Res
@@ -228,7 +230,7 @@ fun WidgetIntroScreen(
             ) {
                 Spacer(modifier = Modifier.height(paddingValues.calculateTopPadding() + CollapsibleTopAppBarDefaults.CollapsedHeight + pageTopExtra(isTablet, hasSmallTitle = false)))
 
-                val pageState = rememberPageSwitchState(0)
+                val pageState = rememberPageSwitchState(if (isAndroidPlatform) 1 else 0)
 
                 HorizontalPageSwitch(
                     state = pageState,
@@ -260,7 +262,7 @@ fun WidgetIntroScreen(
                                     scaleY = scale
                                     val blurProgress = ((absOff - WidgetPreviewBlurStartProgress) /
                                         (1f - WidgetPreviewBlurStartProgress)).coerceIn(0f, 1f)
-                                    renderEffect = if (blurProgress > 0.01f) {
+                                    renderEffect = if (isAnimationBlurEnabled && blurProgress > 0.01f) {
                                         val blur = blurProgress * WidgetPreviewFlipBlurRadius.toPx()
                                         BlurEffect(blur, blur)
                                     } else null

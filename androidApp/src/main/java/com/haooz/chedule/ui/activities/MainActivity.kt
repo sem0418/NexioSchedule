@@ -1,5 +1,6 @@
 package com.haooz.chedule.ui.activities
 
+import android.Manifest
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
@@ -18,6 +19,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.Lifecycle
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -30,7 +32,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -61,16 +65,21 @@ import com.haooz.chedule.ui.navigation.rememberNavTransitionState
 import com.haooz.chedule.ui.screens.AndroidSettingsPane
 import com.haooz.chedule.ui.screens.FireworksOverlay
 import com.haooz.chedule.ui.screens.WeatherBootstrap
+import com.haooz.chedule.ui.screens.hasWeatherLocationPermission
 import com.haooz.chedule.ui.screens.rememberWeather
 import com.haooz.chedule.ui.theme.CourseScheduleTheme
 import com.haooz.chedule.ui.utils.AndroidUpdateController
 import com.haooz.chedule.ui.utils.ApiCompat
 import com.haooz.chedule.ui.utils.applyThemeAwareSystemBars
 import com.haooz.chedule.ui.utils.performScheduleShare
+import com.haooz.chedule.ui.utils.rememberWeatherVisible
 import com.haooz.chedule.ui.utils.saveScheduleImageToGallery
 import com.haooz.chedule.ui.utils.screenHeightDp
 import com.haooz.chedule.ui.utils.screenWidthDp
+import com.haooz.chedule.weather.WeatherStore
+import com.haooz.chedule.widget.TodayTomorrowCourseWidgetProvider
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -427,6 +436,23 @@ fun AndroidCourseScheduleApp(privacyConsented: Boolean) {
     val screenW = with(density) { screenWidthDp().dp.toPx() }
     val screenH = with(density) { screenHeightDp().dp.toPx() }
 
+    val weatherVisible = rememberWeatherVisible()
+    var requestWidgetPin by rememberSaveable { mutableStateOf(false) }
+    val locationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) WeatherStore.invalidate()
+        requestWidgetPin = true
+    }
+    LaunchedEffect(requestWidgetPin, activity) {
+        if (!requestWidgetPin || activity == null) return@LaunchedEffect
+        // 等系统权限页退出，桌面才接受来自前台 Activity 的添加请求。
+        activity.lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) }
+        withFrameNanos { }
+        requestWidgetPin = false
+        TodayTomorrowCourseWidgetProvider.requestInitialPin(activity)
+    }
+
     // 共享层快照回收 → Android Bitmap.recycle（iOS/桌面不注入，交给 GC）
     SideEffect { bitmapRecycler = SharedBitmapRecycler }
 
@@ -466,6 +492,13 @@ fun AndroidCourseScheduleApp(privacyConsented: Boolean) {
         },
         onHolidayDataChanged = { CourseReminderHelper.onHolidayDataChanged(context) },
         supportsWebImport = true,
+        onOnboardingFinished = {
+            if (PrivacyConsent.consented.value && weatherVisible && !context.hasWeatherLocationPermission()) {
+                locationLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+            } else {
+                requestWidgetPin = true
+            }
+        },
         onPickWallpaperImage = { onPicked ->
             pendingWallpaperPicked = onPicked
             wallpaperPickerLauncher.launch(
