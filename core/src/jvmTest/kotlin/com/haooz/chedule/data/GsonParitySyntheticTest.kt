@@ -1,6 +1,7 @@
 package com.haooz.chedule.data
 
-import com.google.gson.Gson
+import com.google.gson.GsonBuilder
+import com.google.gson.InstanceCreator
 import com.haooz.chedule.data.backup.decodeCourses
 import com.haooz.chedule.data.backup.decodeLongList
 import com.haooz.chedule.data.backup.decodeScheduleFolders
@@ -28,7 +29,21 @@ import kotlin.test.assertTrue
  */
 class GsonParitySyntheticTest {
 
-    private val gson = Gson()
+    // 用旧备份写入时的默认值对拍，避免校版出厂作息影响兼容性测试。
+    private val gson = GsonBuilder()
+        .registerTypeAdapter(TimeConfig::class.java, InstanceCreator<TimeConfig> {
+            TimeConfig(
+                eveningSections = 4,
+                shortBreak = 10,
+                longBreakEnabled = false,
+                longBreakEvening = 20,
+                morningStartMinute = 0,
+                afternoonStartMinute = 0,
+                eveningStartHour = 18,
+                eveningStartMinute = 30,
+            )
+        })
+        .create()
 
     private fun semantic(json: String): Any? = jsonToPlainValue(parseJsonElement(json))
 

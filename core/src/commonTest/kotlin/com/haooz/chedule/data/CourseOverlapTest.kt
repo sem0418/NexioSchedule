@@ -20,14 +20,13 @@ class CourseOverlapTest {
 
     @Test
     fun `节次课与同起止的自定义时间课是同一格`() {
-        // 默认作息第 1-2 节 = 08:00-09:40
         val imported = base(
             id = "imported",
             startSection = 1,
             endSection = 2,
             isCustomTime = true,
-            customStart = "08:00",
-            customEnd = "09:40",
+            customStart = sectionTimes.getValue(1).substringBefore('-'),
+            customEnd = sectionTimes.getValue(2).substringAfter('-'),
         )
         val manual = base(id = "manual", startSection = 1, endSection = 2)
 
