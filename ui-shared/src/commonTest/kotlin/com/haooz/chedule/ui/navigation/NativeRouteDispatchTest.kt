@@ -1,5 +1,6 @@
 package com.haooz.chedule.ui.navigation
 
+import com.haooz.chedule.ui.utils.isAndroidPlatform
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -82,8 +83,8 @@ class NativeRouteDispatchTest {
 
     @Test
     fun sharedMotionCurvesHaveStableEndpointsAndMonotonicProgress() {
-        assertEquals(600, NAV_ENTER_DURATION)
-        assertEquals(320, NAV_EXIT_DURATION)
+        assertEquals(if (isAndroidPlatform) 360 else 600, NAV_ENTER_DURATION)
+        assertEquals(if (isAndroidPlatform) 260 else 320, NAV_EXIT_DURATION)
         for (easing in listOf(NAV_ENTER_EASING, NAV_EXIT_EASING)) {
             assertEquals(0f, easing.transform(0f), 0.0001f)
             assertEquals(1f, easing.transform(1f), 0.0001f)
