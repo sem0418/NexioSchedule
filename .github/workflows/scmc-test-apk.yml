@@ -1,17 +1,17 @@
-name: SCMC Schedule v2.0.5 release
+name: SCMC Schedule v1.0.0 release
 on:
   push:
     branches: [scmc-apk-5677c4e]
     paths: [.github/workflows/scmc-test-apk.yml]
 concurrency:
-  group: scmc-release-v205
+  group: scmc-first-stable-v100
   cancel-in-progress: false
 permissions:
   contents: read
 env:
-  SOURCE_COMMIT: '1d5a8ad58878dbec2bb7ec51941d732fc9060455'
-  RELEASE_TAG: 'v2.0.5'
-  APK_NAME: 'SCMC-Schedule-v2.0.5.apk'
+  SOURCE_COMMIT: 'caab3fba1a3b9d1050e50d26f1474ae5b53cc0cf'
+  RELEASE_TAG: 'v1.0.0'
+  APK_NAME: 'SCMC-Schedule-v1.0.0.apk'
   WALLPAPER_SHA256: '13a7e43e8b81cfad6a08a5cbbed36fcc0d58904b7ecd297048b844f524020a0b'
   SIGNER_SHA256: 'ae34b57f7b3a186b3c0d415fb7399035d9171e1c78679df76438fb2e72f9d250'
 jobs:
@@ -78,7 +78,7 @@ jobs:
           test "$actual_signer" = "$SIGNER_SHA256"
           "$build_tools/zipalign" -c -P 16 4 "$output"
           "$build_tools/aapt" dump badging "$output" > build-result/apk-badging.txt
-          grep -F "package: name='com.haooz.chedule.scmc' versionCode='205' versionName='2.0.5'" build-result/apk-badging.txt
+          grep -F "package: name='com.haooz.chedule.scmc' versionCode='206' versionName='1.0.0'" build-result/apk-badging.txt
           grep -Fx "application-label:'SCMC课程表'" build-result/apk-badging.txt
           grep -Fx "native-code: 'arm64-v8a'" build-result/apk-badging.txt
           grep -Fx "sdkVersion:'26'" build-result/apk-badging.txt
@@ -96,7 +96,7 @@ jobs:
           sha256sum "$APK_NAME" > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: SCMC-Schedule-v2.0.5-signed
+          name: SCMC-Schedule-v1.0.0-signed
           path: build-result/
           if-no-files-found: error
           retention-days: 14
@@ -109,26 +109,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: SCMC-Schedule-v2.0.5-signed
+          name: SCMC-Schedule-v1.0.0-signed
           path: build-result
       - name: Attach verified APK and publish latest GitHub release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_NOTES: |
-            ### 更新内容
-            
-            - 默认课表背景更换为新版照片，已有的自定义背景与无背景选择会保留。
-            - 减少「今日／课程表」切换和课表翻周时的玻璃采样，页面落定后更新采样位置。
-            - 首次引导完成后为默认开启的天气显示请求粗略位置权限，再发起「今明课程」4×2 桌面小组件的添加请求。小组件默认使用同一张照片，支持的桌面会弹出确认。
-            
-            ### 安装与升级
-            
-            适用于 Android 8.0 及以上的 ARM64 设备。
-            
-            v2.0.5 启用新的签名。已装 v2.0.4 的同学请先在应用内做本地备份，并把备份文件保存到下载等系统目录。然后卸载旧版，安装本版并恢复备份。之后沿用本次签名的版本可覆盖升级。
-            
-            对应源码 [1d5a8ad](https://github.com/sem0418/SCMC-Schedule/commit/1d5a8ad58878dbec2bb7ec51941d732fc9060455)。
         run: |
           set -euo pipefail
           cd build-result
@@ -136,10 +122,8 @@ jobs:
           test "$(cat source-commit.txt)" = "$SOURCE_COMMIT"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/campus" --jq .object.sha)" = "$SOURCE_COMMIT"
           artifact_digest=$(cut -d' ' -f1 SHA256SUMS)
-          notes_file="$RUNNER_TEMP/scmc-v205-notes.md"
-          printf '%s\n\nAPK SHA-256 `%s`\n' "$RELEASE_NOTES" "$artifact_digest" > "$notes_file"
           gh release create "$RELEASE_TAG" "$APK_NAME" --repo "$GITHUB_REPOSITORY" \
-            --target "$SOURCE_COMMIT" --title "SCMC课程表 $RELEASE_TAG" --notes-file "$notes_file" --draft
+            --target "$SOURCE_COMMIT" --title "SCMC课程表 $RELEASE_TAG" --notes "" --draft
           release_json=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json databaseId,isDraft,tagName,targetCommitish)
           release_id=$(jq -r .databaseId <<< "$release_json")
           test "$(jq -r '.isDraft' <<< "$release_json")" = true
@@ -148,4 +132,20 @@ jobs:
           jq -e --arg name "$APK_NAME" --arg digest "sha256:$artifact_digest" --argjson size "$(stat -c %s "$APK_NAME")" \
             'any(.[]; .name == $name and .digest == $digest and .size == $size and .state == "uploaded")' <<< "$assets" >/dev/null
           gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
-          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name' | grep -Fx "$RELEASE_TAG"
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest")
+          jq -e --arg tag "$RELEASE_TAG" --arg name "$APK_NAME" --arg digest "sha256:$artifact_digest" \
+            '.tag_name == $tag and (.draft | not) and (.prerelease | not) and ((.body // "") == "") and any(.assets[]; .name == $name and .digest == $digest)' <<< "$latest" >/dev/null
+
+          # The pre-1.0.0 test uploads retain their tags and binary assets.
+          earlier=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate \
+            --jq '.[] | select(.tag_name == "v2.0.4" or .tag_name == "v2.0.5") | [.id, .tag_name] | @tsv')
+          while IFS=$'\t' read -r old_id old_tag; do
+            [[ -n "$old_id" ]] || continue
+            note_flags=()
+            if [[ "$old_tag" == 'v2.0.5' ]]; then note_flags=(-f 'body='); fi
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$old_id" \
+              -F prerelease=true -f make_latest=false -f "name=SCMC课程表 $old_tag（试用版）" \
+              "${note_flags[@]}" --jq '.tag_name + " prerelease=" + (.prerelease | tostring)'
+          done <<< "$earlier"
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.html_url'
+
