@@ -1,4 +1,4 @@
-name: SCMC release candidate
+name: SCMC performance test APK
 on:
   push:
     branches: [scmc-apk-5677c4e]
@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2d2a85e71fb3ccf3b452b12b9079011f8c10dc51
+          ref: 71a1f07fbf9efe580fd2efa8a3e08c70ccd6273b
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -29,34 +29,82 @@ jobs:
         run: |
           rustup target add aarch64-linux-android
           cargo install cargo-ndk --locked
-      - name: Build optimized release candidate
-        shell: bash
-        run: ./gradlew checkKmpPurity checkMirroredDrawables :androidApp:assembleRelease --stacktrace
-      - name: Verify release contents and prepare for offline signing
+      - name: Configure the side-by-side test APK
         shell: bash
         run: |
-          test "$(git rev-parse HEAD)" = '2d2a85e71fb3ccf3b452b12b9079011f8c10dc51'
+          test "$(git rev-parse HEAD)" = '71a1f07fbf9efe580fd2efa8a3e08c70ccd6273b'
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          gradle = Path("androidApp/build.gradle.kts")
+          text = gradle.read_text()
+          assert text.count('applicationId = "com.haooz.chedule.scmc"') == 1
+          assert text.count('versionName = "2.0.4"') == 1
+          gradle.write_text(text.replace('applicationId = "com.haooz.chedule.scmc"', 'applicationId = "com.haooz.chedule.scmc.preview"')
+                                .replace('versionName = "2.0.4"', 'versionName = "2.0.4-test.71a1f07"'))
+
+          labels = {
+              "values": "SCMC课程表测试版",
+              "values-en": "SCMC Schedule Test",
+              "values-zh-rTW": "SCMC課程表測試版",
+              "values-zh-rHK": "SCMC課程表測試版",
+              "values-ja": "SCMC 時間割 テスト版",
+          }
+          for folder, label in labels.items():
+              strings = Path("androidApp/src/main/res") / folder / "strings.xml"
+              content, edits = re.subn(r'(<string name="app_name">)[^<]+(</string>)',
+                                       lambda match: match[1] + label + match[2], strings.read_text())
+              assert edits == 1, folder
+              strings.write_text(content)
+
+          privacy = Path("ui-shared/src/commonMain/kotlin/com/haooz/chedule/ui/activities/PrivacyPolicyScreen.kt")
+          value = privacy.read_text()
+          assert value.count("com.haooz.chedule.scmc") == 5
+          privacy.write_text(value.replace("com.haooz.chedule.scmc", "com.haooz.chedule.scmc.preview"))
+          PY
+          git diff --check
+      - name: Build the optimized APK
+        shell: bash
+        run: ./gradlew checkKmpPurity checkMirroredDrawables :androidApp:assembleRelease --stacktrace
+      - name: Sign and verify the test APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = '71a1f07fbf9efe580fd2efa8a3e08c70ccd6273b'
           mapfile -t apks < <(find androidApp/build/outputs/apk/release -maxdepth 1 -name '*.apk')
           test "${#apks[@]}" = 1
-          apk="${apks[0]}"
           build_tools="$ANDROID_HOME/build-tools/37.0.0"
-          "$build_tools/aapt" dump badging "$apk" > apk-badging.txt
-          grep -F "package: name='com.haooz.chedule.scmc' versionCode='204' versionName='2.0.4'" apk-badging.txt
-          grep -Fx "application-label:'SCMC课程表'" apk-badging.txt
-          grep -F "native-code: 'arm64-v8a'" apk-badging.txt
-          if grep -q '^application-debuggable' apk-badging.txt; then exit 1; fi
+          signing_dir=$(mktemp -d "$RUNNER_TEMP/scmc-test-signing.XXXXXXXX")
+          trap 'rm -rf "$signing_dir"' EXIT
+          openssl rand -hex 32 > "$signing_dir/storepass"
+          keytool -genkeypair -storetype PKCS12 -keystore "$signing_dir/test.p12" \
+            -alias scmc-test -keyalg RSA -keysize 3072 -validity 3650 -dname "CN=SCMC Schedule Test" \
+            -storepass:file "$signing_dir/storepass" -keypass:file "$signing_dir/storepass"
+          mkdir -p build-result
+          "$build_tools/zipalign" -f -P 16 4 "${apks[0]}" "$signing_dir/aligned.apk"
+          output=build-result/SCMC-Schedule-2.0.4-71a1f07-test.apk
+          "$build_tools/apksigner" sign --ks "$signing_dir/test.p12" --ks-key-alias scmc-test \
+            --ks-pass "file:$signing_dir/storepass" --v4-signing-enabled false \
+            --out "$output" "$signing_dir/aligned.apk"
+          "$build_tools/apksigner" verify --verbose --print-certs "$output" > build-result/signature.txt
+          grep -E '^Verified using v2 scheme.*: true$|^Number of signers: 1$|certificate SHA-256 digest:' build-result/signature.txt
+          "$build_tools/zipalign" -c -P 16 4 "$output"
+          "$build_tools/aapt" dump badging "$output" > build-result/apk-badging.txt
+          grep -F "package: name='com.haooz.chedule.scmc.preview' versionCode='204' versionName='2.0.4-test.71a1f07'" build-result/apk-badging.txt
+          grep -Fx "application-label:'SCMC课程表测试版'" build-result/apk-badging.txt
+          grep -Fx "native-code: 'arm64-v8a'" build-result/apk-badging.txt
+          if grep -q '^application-debuggable' build-result/apk-badging.txt; then exit 1; fi
           test -s androidApp/build/outputs/mapping/release/mapping.txt
-          unzip -Z1 "$apk" > apk-files.txt
-          grep -Fx 'assets/dexopt/baseline.prof' apk-files.txt
-          mkdir -p release-candidate
-          "$build_tools/zipalign" -f -P 16 4 "$apk" release-candidate/SCMC-Schedule-v2.0.4-unsigned.apk
-          "$build_tools/zipalign" -c -P 16 4 release-candidate/SCMC-Schedule-v2.0.4-unsigned.apk
-          cp apk-badging.txt "$build_tools/lib/apksigner.jar" release-candidate/
-          cd release-candidate
-          sha256sum SCMC-Schedule-v2.0.4-unsigned.apk apksigner.jar > SHA256SUMS
+          unzip -Z1 "$output" > "$signing_dir/entries.txt"
+          grep -Fx 'assets/dexopt/baseline.prof' "$signing_dir/entries.txt"
+          printf '%s\n' '71a1f07fbf9efe580fd2efa8a3e08c70ccd6273b' > build-result/source-commit.txt
+          cd build-result
+          sha256sum 'SCMC-Schedule-2.0.4-71a1f07-test.apk' > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: SCMC-Schedule-v2.0.4-release-candidate
-          path: release-candidate/
+          name: SCMC-Schedule-71a1f07-test-apk
+          path: build-result/
           if-no-files-found: error
           retention-days: 7

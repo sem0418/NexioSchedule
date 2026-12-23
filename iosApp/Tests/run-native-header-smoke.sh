@@ -3,7 +3,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 DEVICE="${SIMULATOR_UDID:-A8E4570F-6755-4BA5-AFEB-665E9FFA478B}"
-APP="${APP_BUNDLE_PATH:-$ROOT/iosApp/DerivedData/Build/Products/Debug-iphonesimulator/NexioSchedule.app}"
+APP="${APP_BUNDLE_PATH:-$ROOT/iosApp/DerivedData/Build/Products/Debug-iphonesimulator/SCMCSchedule.app}"
 ARTIFACTS="${NATIVE_HEADER_ARTIFACTS:-$(mktemp -d /tmp/nexio-native-header-ui.XXXXXX)}"
 mkdir -p "$ARTIFACTS"
 if [[ ! -d "$APP" ]]; then

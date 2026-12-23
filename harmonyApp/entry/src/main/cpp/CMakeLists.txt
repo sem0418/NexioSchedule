@@ -3,7 +3,7 @@ project(nexio_entry)
 
 set(NATIVERENDER_ROOT_PATH ${CMAKE_CURRENT_SOURCE_DIR})
 
-# 项目根（cpp → main → src → entry → harmonyApp → NexioSchedule）
+# 项目根（cpp → main → src → entry → harmonyApp → SCMC-Schedule）
 set(NEXIO_ROOT ${NATIVERENDER_ROOT_PATH}/../../../../..)
 
 # Kotlin/Native 编出来的产物：Compose 运行时 + 我们自己的 UI 都在这一个 .so 里。

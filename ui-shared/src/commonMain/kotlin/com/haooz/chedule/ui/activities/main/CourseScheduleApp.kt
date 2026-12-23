@@ -42,7 +42,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
-import com.haooz.chedule.data.SwitchCardSnapshotStore
 import com.haooz.chedule.data.WallpaperStore
 import com.haooz.chedule.data.appearance.AppearanceConfig
 import com.haooz.chedule.data.appearance.CardRefractionLevel
@@ -596,13 +595,6 @@ fun CourseScheduleApp(
         retainedSwitchCardScratchLayer = rememberGraphicsLayer()
         scheduleScrollState = rememberScrollState()
         todayListState = rememberLazyListState()
-
-        // 位图不跨进程，卡片快照需从文件读回
-        LaunchedEffect(Unit) {
-            if (retainedSwitchCardBitmap == null) {
-                retainedSwitchCardBitmap = SwitchCardSnapshotStore.load()
-            }
-        }
 
         // ── 10. 副作用：内容区手势与宿主 chrome ──
         latestMainTabSelected = onMainTabSelected

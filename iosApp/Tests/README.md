@@ -10,7 +10,7 @@ bash iosApp/Tests/run-native-header-smoke.sh
 
 Defaults:
 
-- App: `iosApp/DerivedData/Build/Products/Debug-iphonesimulator/NexioSchedule.app`
+- App: `iosApp/DerivedData/Build/Products/Debug-iphonesimulator/SCMCSchedule.app`
 - Device: iPhone 18 Pro simulator `A8E4570F-6755-4BA5-AFEB-665E9FFA478B`
 - Default quick coverage: Changelog, License, and Privacy Policy native routes
 - Results: a fresh `/tmp/nexio-native-header-ui.*` directory containing logs, the result bundle, and exported screenshots

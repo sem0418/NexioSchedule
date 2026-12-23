@@ -68,7 +68,7 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
                 listOf(
                     L("应用名称：SCMC课程表", "App name: SCMC Schedule", "應用名稱：SCMC課程表", "應用名稱：SCMC課程表", "アプリ名：SCMC 時間割"),
                     L("应用包名：com.haooz.chedule.scmc", "App package name: com.haooz.chedule.scmc", "應用包名：com.haooz.chedule.scmc", "應用包名：com.haooz.chedule.scmc", "アプリのパッケージ名：com.haooz.chedule.scmc"),
-                    L("上游开发者：Nexio 课程表开发团队（王凯哲）", "Upstream developer: Nexio Schedule development team (Wang Kaizhe)", "上游開發者：Nexio 課程表開發團隊（王凱哲）", "上游開發者：Nexio 課程表開發團隊（王凱哲）", "上流の開発者：Nexio 時間割開発チーム（王凱哲）"),
+                    L("上游开发者：王凯哲及上游开发团队", "Upstream developer: Wang Kaizhe and the upstream development team", "上游開發者：王凱哲及上游開發團隊", "上游開發者：王凱哲及上游開發團隊", "上流の開発者：王凱哲と上流の開発チーム"),
                     L("上游联系邮箱：439089703@qq.com", "Upstream contact email: 439089703@qq.com", "上游聯絡郵箱：439089703@qq.com", "上游聯繫郵箱：439089703@qq.com", "上流の連絡先メール：439089703@qq.com"),
                     L("上游网站：nexioschedule.icu（闽ICP备2026037367号-1）", "Upstream website: nexioschedule.icu (闽ICP备2026037367号-1)", "上游網站：nexioschedule.icu（閩ICP備2026037367號-1）", "上游網站：nexioschedule.icu（閩ICP備2026037367號-1）", "上流サイト：nexioschedule.icu（闽ICP备2026037367号-1）"),
                 )
@@ -246,7 +246,7 @@ private val POLICY_SECTIONS: List<PolicySection> = listOf(
                 ),
                 rows = listOf(
                     listOf(
-                        L("Nexio 服务端（开发者自建，nexioschedule.icu）", "Nexio server (self-hosted by the developer, nexioschedule.icu)", "Nexio 服務端（開發者自建，nexioschedule.icu）", "Nexio 服務端（開發者自建，nexioschedule.icu）", "Nexio サーバー（開発者が自前で運用、nexioschedule.icu）"),
+                        L("上游服务器（开发者自建，nexioschedule.icu）", "Upstream server (self-hosted by the developer, nexioschedule.icu)", "上游伺服器（開發者自建，nexioschedule.icu）", "上游伺服器（開發者自建，nexioschedule.icu）", "上流のサーバー（開発者が自前で運用、nexioschedule.icu）"),
                         L("安装/活跃统计、应用公告下发、课表分享口令中转、赞赏榜展示", "Install/activity statistics, in-app announcement delivery, timetable share-code relaying, and the supporters leaderboard", "安裝/活躍統計、應用公告下發、課表分享口令中轉、讚賞榜展示", "安裝/活躍統計、應用公告下發、課表分享口令中轉、讚賞榜展示", "インストール数・アクティブユーザー統計、アプリ内のお知らせ配信、時間割共有コードの中継、応援ランキングの表示"),
                         L("稳定设备标识（不可逆哈希）、设备型号、品牌/厂商、系统版本、应用版本、事件时间", "Stable device identifier (irreversible hash), device model, brand/manufacturer, system version, app version, and event timestamps", "穩定裝置標識（不可逆雜湊）、裝置型號、品牌/廠商、系統版本、應用版本、事件時間", "穩定設備標識（不可逆哈希）、設備型號、品牌/廠商、系統版本、應用版本、事件時間", "安定した端末識別子（不可逆ハッシュ）、端末モデル、ブランド／メーカー、OS バージョン、アプリバージョン、イベント発生日時"),
                     ),

@@ -60,7 +60,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		13B07F8D1A680F5B00A75B9A /* NexioSchedule.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NexioSchedule.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		13B07F8D1A680F5B00A75B9A /* SCMCSchedule.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SCMCSchedule.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4A4A4A4A0000000000000001 /* iOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOSApp.swift; sourceTree = "<group>"; };
 		4A4A4A4A0000000000000002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		4A4A4A4A0000000000000003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -128,7 +128,7 @@
 		13B07F8E1A680F5B00A75B9A /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				13B07F8D1A680F5B00A75B9A /* NexioSchedule.app */,
+				13B07F8D1A680F5B00A75B9A /* SCMCSchedule.app */,
 				9FE95173307E6B2400AF57D2 /* CourseWidget.appex */,
 			);
 			name = Products;
@@ -176,7 +176,7 @@
 			);
 			name = iosApp;
 			productName = iosApp;
-			productReference = 13B07F8D1A680F5B00A75B9A /* NexioSchedule.app */;
+			productReference = 13B07F8D1A680F5B00A75B9A /* SCMCSchedule.app */;
 			productType = "com.apple.product-type.application";
 		};
 		6A6A6A6A0000000000000031 /* CourseWidget */ = {

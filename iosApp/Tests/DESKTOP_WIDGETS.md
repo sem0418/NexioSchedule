@@ -12,7 +12,7 @@ Enable the `group.com.haooz.iosschedule` App Group for both `com.haooz.iosschedu
 
 Simulator builds made with `CODE_SIGNING_ALLOWED=NO` do not carry App Group entitlements. For a local simulator install, ad-hoc sign the extension with `CourseWidget/CourseWidget.entitlements`, then the app with `iosApp/iosApp.entitlements`, before installing. Do not use these ad-hoc simulator signatures for device distribution.
 
-Launch the app once to create the snapshot. Long-press the Home Screen, choose Edit > Add Widget, then search for Nexio. Add Course Schedule, then resize it between small, medium and large. Instances of the former separate Course Reminder widget need to be removed and replaced with Course Schedule.
+Launch the app once to create the snapshot. Long-press the Home Screen, choose Edit > Add Widget, then search for SCMC Schedule. Add Course Schedule, then resize it between small, medium and large. Instances of the former separate Course Reminder widget need to be removed and replaced with Course Schedule.
 
 ## Lock Screen widget
 
@@ -20,7 +20,7 @@ Launch the app once to create the snapshot. Long-press the Home Screen, choose E
 
 The three-line accessory shows status and the course time range, course name, then a full-width classroom line. Long classroom names truncate in the middle to preserve room numbers. Tomorrow previews use an explicit Tomorrow First Class label. Empty, holiday, not-started and stale states use the same resolved presentation as the desktop widget. Semantic foreground styles and a transparent container let WidgetKit compose the accessory with the Lock Screen wallpaper. There is no custom opaque card background in the production view.
 
-To add it, long-press the Lock Screen, choose Customize > Lock Screen, tap the widget area below the clock, select Nexio, and add Next Class. Tap the accessory to open the app and synchronize the snapshot.
+To add it, long-press the Lock Screen, choose Customize > Lock Screen, tap the widget area below the clock, select SCMC Schedule, and add Next Class. Tap the accessory to open the app and synchronize the snapshot.
 
 Preview galleries in `.pi/widget-previews/nexio-lockscreen-{dark,light}.png` render the production SwiftUI view at 160×72 points with sample data. The surrounding rounded tiles are gallery framing only. Environment-injected vibrant rendering checks layout; final Lock Screen wallpaper blending and system coloring still require an installed-device check.
 

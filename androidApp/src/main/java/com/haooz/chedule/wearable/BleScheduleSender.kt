@@ -215,7 +215,7 @@ class BleScheduleSender(private val context: Context) {
         try {
             val ok = withTimeoutOrNull(CONNECT_TIMEOUT_MS) { connected.await() } ?: false
             if (!ok) throw IllegalStateException(
-                L("连接手表超时，请确认手表端已打开 Nexio 并停在首页", "Timed out connecting to the watch. Make sure Nexio is open on the watch and on its home screen", "連線手錶逾時，請確認手錶端已開啟 Nexio 並停在首頁", "連接手錶超時，請確認手錶端已開啟 Nexio 並停留主頁", "時計への接続がタイムアウトしました。時計で Nexio を開き、ホーム画面に表示されていることを確認してください")()
+                L("连接手表超时，请确认手表端已打开课表应用并停在首页", "Timed out connecting to the watch. Make sure the timetable app is open on the watch and on its home screen", "連線手錶逾時，請確認手錶端已開啟課表應用並停在首頁", "連接手錶超時，請確認手錶端已開啟課表應用並停留主頁", "時計への接続がタイムアウトしました。時計で時間割アプリを開き、ホーム画面に表示されていることを確認してください")()
             )
 
             val mtu = withTimeoutOrNull(OP_TIMEOUT_MS) { mtuReady.await() } ?: MIN_MTU

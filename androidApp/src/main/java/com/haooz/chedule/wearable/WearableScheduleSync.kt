@@ -389,7 +389,7 @@ object WearableScheduleSync {
             deliver(
                 onResult,
                 false,
-                L("推送失败%s，请在手环上打开 Nexio 后重试", "Push failed%s. Open Nexio on the wearable and try again", "推送失敗%s，請在手環上開啟 Nexio 後重試", "推送失敗%s，請在手環上開啟 Nexio 後重試", "送信に失敗しました%s。ウェアラブルで Nexio を開いてから再試行してください")(suffix)
+                L("推送失败%s，请在手环上打开课表应用后重试", "Push failed%s. Open the timetable app on the wearable and try again", "推送失敗%s，請在手環上開啟課表應用後重試", "推送失敗%s，請在手環上開啟課表應用後重試", "送信に失敗しました%s。ウェアラブルで時間割アプリを開いてから再試行してください")(suffix)
             )
             return
         }
@@ -400,7 +400,7 @@ object WearableScheduleSync {
                     deliver(
                         onResult,
                         false,
-                        L("手环上未安装 Nexio 手环版，请先用小米运动健康安装", "The Nexio wearable app is not installed. Install it with the 小米运动健康 app first", "手環上未安裝 Nexio 手環版，請先用小米運動健康安裝", "手環上未安裝 Nexio 手環版，請先用小米運動健康安裝", "ウェアラブルに Nexio ウェアラブル版がインストールされていません。先に小米運動健康でインストールしてください")()
+                        L("手环上未安装手环上的课表应用，请先用小米运动健康安装", "The timetable app on the wearable is not installed. Install it with the 小米运动健康 app first", "手環上未安裝手環上的課表應用，請先用小米運動健康安裝", "手環上未安裝手環上的課表應用，請先用小米運動健康安裝", "ウェアラブルに時間割アプリがインストールされていません。先に小米運動健康でインストールしてください")()
                     )
                     return@addOnSuccessListener
                 }
@@ -410,7 +410,7 @@ object WearableScheduleSync {
                     onResult,
                     false,
                     if (launched) L("推送失败，已尝试唤起手环端，请稍候再看手环", "Push failed. Tried to launch the wearable app; check the wearable in a moment", "推送失敗，已嘗試喚起手環端，請稍候再看手環", "推送失敗，已嘗試喚起手環端，請稍候再看手環", "送信に失敗しました。ウェアラブル側の起動を試みました。しばらくしてからご確認ください")()
-                    else L("推送失败%s，请在手环上打开 Nexio 后重试", "Push failed%s. Open Nexio on the wearable and try again", "推送失敗%s，請在手環上開啟 Nexio 後重試", "推送失敗%s，請在手環上開啟 Nexio 後重試", "送信に失敗しました%s。ウェアラブルで Nexio を開いてから再試行してください")(suffix),
+                    else L("推送失败%s，请在手环上打开课表应用后重试", "Push failed%s. Open the timetable app on the wearable and try again", "推送失敗%s，請在手環上開啟課表應用後重試", "推送失敗%s，請在手環上開啟課表應用後重試", "送信に失敗しました%s。ウェアラブルで時間割アプリを開いてから再試行してください")(suffix),
                 )
             }
             .addOnFailureListener {
@@ -418,7 +418,7 @@ object WearableScheduleSync {
                 deliver(
                     onResult,
                     false,
-                    L("推送失败%s，请在手环上打开 Nexio 后重试", "Push failed%s. Open Nexio on the wearable and try again", "推送失敗%s，請在手環上開啟 Nexio 後重試", "推送失敗%s，請在手環上開啟 Nexio 後重試", "送信に失敗しました%s。ウェアラブルで Nexio を開いてから再試行してください")(suffix)
+                    L("推送失败%s，请在手环上打开课表应用后重试", "Push failed%s. Open the timetable app on the wearable and try again", "推送失敗%s，請在手環上開啟課表應用後重試", "推送失敗%s，請在手環上開啟課表應用後重試", "送信に失敗しました%s。ウェアラブルで時間割アプリを開いてから再試行してください")(suffix)
                 )
             }
     }

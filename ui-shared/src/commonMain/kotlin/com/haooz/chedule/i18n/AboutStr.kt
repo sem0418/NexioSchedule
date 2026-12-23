@@ -14,7 +14,8 @@ object AboutStr {
     /** 版本号取不到时的默认值。 */
     val unknownVersion = L("未知版本", "Unknown version", "未知版本", "未知版本", "不明なバージョン")
 
-    val upstreamCredit = L("基于 Nexio 课程表", "Based on Nexio Schedule", "基於 Nexio 課程表", "基於 Nexio 課程表", "Nexio 時間割を基に開発")
+    val upstreamCredit = L("上游作者 HaoZai000", "Upstream author HaoZai000", "上游作者 HaoZai000", "上游作者 HaoZai000", "上流の作者 HaoZai000")
+    val upstreamProject = L("上游源码", "Upstream source", "上游原始碼", "上游源碼", "上流のソースコード")
 
     /** 日志分享按钮。 */
     val share = L("分享", "Share", "分享", "分享", "共有")

@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.haooz.chedule.data.SwitchCardSnapshotStore
 import com.haooz.chedule.data.WallpaperStore
 import com.haooz.chedule.data.WallpaperTransform
 import com.haooz.chedule.data.appearance.AppearanceConfig
@@ -45,6 +46,7 @@ import com.haooz.chedule.data.appearance.ThemeMode
 import com.haooz.chedule.data.holiday.TeachingWeekReorganizationRule
 import com.haooz.chedule.data.model.Course
 import com.haooz.chedule.data.platform.UpdateController
+import com.haooz.chedule.data.platform.ioDispatcher
 import com.haooz.chedule.data.repo.ScheduleWeekContent
 import com.haooz.chedule.data.util.todayLocalDate
 import com.haooz.chedule.ui.activities.classschedule.CourseCardInnerInset
@@ -2100,6 +2102,9 @@ class CourseScheduleAppState {
                 val staleShot = mainScreenShot
                 mainScreenShot = runCatching { captureScreenWithNativeChrome() }.getOrNull()
                 recycleSnapshot(staleShot)
+                if (retainedSwitchCardBitmap == null) {
+                    retainedSwitchCardBitmap = withContext(ioDispatcher) { SwitchCardSnapshotStore.load() }
+                }
                 showSwitchSchedule = true
             }
         }
