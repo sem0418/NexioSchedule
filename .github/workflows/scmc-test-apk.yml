@@ -73,7 +73,9 @@ jobs:
           "$build_tools/apksigner" verify --verbose --print-certs "$output" > build-result/signature.txt
           grep -E '^Verified using v2 scheme.*: true$' build-result/signature.txt
           grep -Fx 'Number of signers: 1' build-result/signature.txt
-          grep -Fx "Signer #1 certificate SHA-256 digest: $SIGNER_SHA256" build-result/signature.txt
+          grep -F "certificate SHA-256 digest:" build-result/signature.txt
+          actual_signer=$(awk -F': ' '/certificate SHA-256 digest:/ {print $NF}' build-result/signature.txt | sort -u)
+          test "$actual_signer" = "$SIGNER_SHA256"
           "$build_tools/zipalign" -c -P 16 4 "$output"
           "$build_tools/aapt" dump badging "$output" > build-result/apk-badging.txt
           grep -F "package: name='com.haooz.chedule.scmc' versionCode='205' versionName='2.0.5'" build-result/apk-badging.txt
